@@ -4,7 +4,10 @@ import {
   stepMobileNavScrollState,
 } from './mobileNavScrollState';
 
-export function usePublicMobileNavCompact({ disabled = false }: { disabled?: boolean } = {}) {
+export function usePublicMobileNavCompact({
+  disabled = false,
+  desktopMinWidth = 960,
+}: { disabled?: boolean; desktopMinWidth?: number } = {}) {
   const [compact, setCompact] = useState(false);
   const scrollStateRef = useRef(createInitialMobileNavScrollState(0));
   const disabledRef = useRef(disabled);
@@ -30,7 +33,7 @@ export function usePublicMobileNavCompact({ disabled = false }: { disabled?: boo
     const onScroll = () => {
       const next = stepMobileNavScrollState(scrollStateRef.current, {
         scrollY: window.scrollY,
-        isDesktop: window.matchMedia('(min-width: 960px)').matches,
+        isDesktop: window.matchMedia(`(min-width: ${desktopMinWidth}px)`).matches,
         disabled: disabledRef.current || inputFocusedRef.current,
       });
       const prevCompact = scrollStateRef.current.compact;
@@ -41,7 +44,7 @@ export function usePublicMobileNavCompact({ disabled = false }: { disabled?: boo
     };
 
     const onResize = () => {
-      if (window.innerWidth >= 960) {
+      if (window.innerWidth >= desktopMinWidth) {
         scrollStateRef.current = createInitialMobileNavScrollState(window.scrollY);
         setCompact(false);
       }
@@ -72,10 +75,14 @@ export function usePublicMobileNavCompact({ disabled = false }: { disabled?: boo
       document.removeEventListener('focusin', onFocusIn);
       document.removeEventListener('focusout', onFocusOut);
     };
-  }, []);
+  }, [desktopMinWidth]);
 
   const resetCompact = () => {
-    scrollStateRef.current = createInitialMobileNavScrollState(0);
+    // Rebase at the current scrollY so intermediate scroll-to-top events count as
+    // upward movement rather than a downward gesture from a fictitious zero (V1 7043693d).
+    scrollStateRef.current = createInitialMobileNavScrollState(
+      typeof window !== 'undefined' ? window.scrollY : 0
+    );
     setCompact(false);
   };
 

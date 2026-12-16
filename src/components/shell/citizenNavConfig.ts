@@ -40,13 +40,26 @@ export interface MobileMenuNavOption {
   desktopOnly?: boolean;
 }
 
-/** Exact V1 5-slot mobile bottom dock for signed-in taxpayers (N01-N06). */
+export interface MobileTaxpayerPillTab {
+  id: 'overview' | 'beneficiaries' | 'activity';
+  path: string;
+  en: string;
+  bn: string;
+}
+
+/** Exact V1 3-tab floating pill inside the signed-in mobile bottom dock (Home | Beneficiaries | Activity). */
+export const MOBILE_TAXPAYER_PILL_TABS: readonly MobileTaxpayerPillTab[] = [
+  { id: 'overview', path: '/dashboard', en: 'Home', bn: 'হোম' },
+  { id: 'beneficiaries', path: '/beneficiaries', en: 'Beneficiaries', bn: 'উপকারভোগী' },
+  { id: 'activity', path: '/history', en: 'Activity', bn: 'লেনদেন' },
+] as const;
+
+/** Exact V1 4-control signed-in mobile dock (3-tab pill + separate Pay tax CTA; Menu lives in top header / compact corner). */
 export const MOBILE_TAXPAYER_DOCK_SLOTS: readonly MobileDockSlotOption[] = [
-  { id: 'overview', kind: 'route', path: '/dashboard', en: 'Overview', bn: 'সংক্ষিপ্ত বিবরণ' },
+  { id: 'overview', kind: 'route', path: '/dashboard', en: 'Home', bn: 'হোম' },
+  { id: 'beneficiaries', kind: 'route', path: '/beneficiaries', en: 'Beneficiaries', bn: 'উপকারভোগী' },
   { id: 'activity', kind: 'route', path: '/history', en: 'Activity', bn: 'লেনদেন' },
   { id: 'pay', kind: 'pay', en: 'Pay tax', bn: 'কর পরিশোধ' },
-  { id: 'beneficiaries', kind: 'route', path: '/beneficiaries', en: 'Beneficiaries', bn: 'উপকারভোগী' },
-  { id: 'more', kind: 'more', en: 'More', bn: 'আরও' },
 ] as const;
 
 /** Core 3 taxpayer primary links used in desktop/drawer routing helpers. */

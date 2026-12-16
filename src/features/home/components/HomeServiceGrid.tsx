@@ -34,15 +34,21 @@ export function HomeServiceGrid({
         <div
           data-testid="home2-service-grid"
           data-grid-variant={isTablet ? 'tablet-6col' : 'mobile-2col'}
-          className={isTablet ? 'grid grid-cols-6 gap-3.5' : 'grid grid-cols-1 gap-3.5'}
+          className={isTablet ? 'grid grid-cols-6 gap-3.5' : 'grid grid-cols-2 gap-3'}
         >
-          <HomeTile delay={180} className={isTablet ? 'col-span-6' : undefined}>
+          <HomeTile delay={180} className={isTablet ? 'col-span-6' : 'col-span-2'}>
             <AllTaxPaymentsCard c={c} variant="mobile" onAction={onAction} />
           </HomeTile>
-          <HomeTile delay={220} className={isTablet ? 'col-span-3' : undefined}>
+          <HomeTile delay={220} className={isTablet ? 'col-span-3' : 'col-span-2'}>
             <PaymentHistoryCard c={c} variant="mobile" onAction={onAction} />
           </HomeTile>
-          <div className={isTablet ? 'col-span-3 flex flex-col gap-3.5' : 'flex flex-col gap-3.5'}>
+          <div
+            className={
+              isTablet
+                ? 'col-span-3 flex flex-col gap-3.5'
+                : 'col-span-2 grid grid-cols-2 gap-3'
+            }
+          >
             {tiles.side.map((tile) => (
               <MobileHorizontalTile
                 key={tile.benefit}
@@ -51,12 +57,14 @@ export function HomeServiceGrid({
                 art={tile.art}
                 title={tile.title}
                 body={tile.body}
+                mobileBody={tile.mobileBody}
+                stackOnMobile={!isTablet && tile.stackOnMobile}
                 onClick={() => onAction(tile.action)}
                 tone={tile.tone}
                 bodyTone={tile.bodyTone}
                 bgColor={tile.bgColor}
                 accent={tile.accent}
-                className="flex-1"
+                className={isTablet ? 'flex-1' : 'h-full'}
               />
             ))}
           </div>
@@ -68,16 +76,24 @@ export function HomeServiceGrid({
               art={tile.art}
               title={tile.title}
               body={tile.body}
+              mobileBody={tile.mobileBody}
+              stackOnMobile={!isTablet && tile.stackOnMobile}
               onClick={() => onAction(tile.action)}
               tone={tile.tone}
               bodyTone={tile.bodyTone}
               bgColor={tile.bgColor}
               accent={tile.accent}
-              className={isTablet ? 'col-span-2' : undefined}
+              className={
+                isTablet
+                  ? 'col-span-2'
+                  : tile.benefit === 'security'
+                    ? 'col-span-2'
+                    : 'h-full'
+              }
             />
           ))}
           {showHelpCard && (
-            <HomeTile delay={460}>
+            <HomeTile delay={460} className={isTablet ? 'col-span-6' : 'col-span-2'}>
               <HelpCard c={c} variant="mobile" onAction={onAction} isTablet={isTablet} />
             </HomeTile>
           )}

@@ -796,6 +796,13 @@ body {
   background-color: var(--citizen-surface);
   border-bottom: 1px solid var(--citizen-border);
   color: var(--citizen-text);
+  transition: transform 180ms ease, opacity 180ms ease;
+}
+
+.citizen-header--hidden {
+  transform: translateY(-100%);
+  opacity: 0;
+  pointer-events: none;
 }
 
 .citizen-header__inner {
@@ -807,22 +814,46 @@ body {
   padding: 6px 12px;
 }
 
+.taxpayer-mobile-header__inner {
+  min-height: calc(64px + env(safe-area-inset-top));
+  padding-top: calc(10px + env(safe-area-inset-top));
+  padding-bottom: 10px;
+}
+
 .citizen-mobile-menu-trigger.MuiButtonBase-root,
-.citizen-header__notification.MuiButtonBase-root {
+.citizen-header__notification.MuiButtonBase-root,
+.taxpayer-mobile-nav__header-btn.MuiButtonBase-root {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 44px;
   min-height: 44px;
   width: 44px;
   height: 44px;
+  padding: 0;
   border: 1px solid var(--citizen-border);
-  border-radius: 12px;
+  border-radius: 13px;
   background-color: var(--citizen-surface);
   color: var(--citizen-text);
+  box-shadow: 0 1px 3px rgba(15, 29, 52, 0.05);
+  transition: background-color 160ms ease, border-color 160ms ease, transform 140ms ease;
 }
 
 .citizen-mobile-menu-trigger.MuiButtonBase-root:hover,
-.citizen-header__notification.MuiButtonBase-root:hover {
+.citizen-header__notification.MuiButtonBase-root:hover,
+.taxpayer-mobile-nav__header-btn.MuiButtonBase-root:hover {
   background-color: var(--citizen-surface-hover);
+}
+
+.taxpayer-mobile-nav__header-btn.MuiButtonBase-root:active {
+  transform: scale(0.96);
+}
+
+.taxpayer-mobile-nav__header-btn--active.MuiButtonBase-root {
+  background-color: var(--citizen-surface-selected);
+  border-color: color-mix(in srgb, var(--color-taxpay-primary, #2C5EAD) 32%, transparent);
+  color: var(--color-taxpay-primary, #2C5EAD);
 }
 
 .citizen-header__badge {
@@ -838,6 +869,12 @@ body {
   font-size: 14px;
   line-height: 20px;
   font-weight: 400;
+}
+
+.taxpayer-mobile-nav__badge {
+  transform: scale(0.76);
+  transform-origin: top right;
+  box-shadow: 0 0 0 2px var(--citizen-surface);
 }
 
 .citizen-brand__wordmark {
@@ -861,68 +898,370 @@ body {
   flex-shrink: 0;
 }
 
-/* Mobile Bottom Dock (<=900px signed-in private workspace) */
+/* Mobile Floating Bottom Dock & Compact 4-Corner Nav (<=900px signed-in private workspace, V1 parity) */
 .citizen-bottom-nav-wrap {
   display: block;
 }
 
-.citizen-bottom-nav {
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.85fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 0.7fr);
+.citizen-bottom-nav.taxpayer-mobile-dock {
+  position: fixed;
+  display: flex;
   align-items: center;
-  gap: 2px;
-  width: 100%;
-  min-height: 64px;
-  padding: 6px 4px max(6px, env(safe-area-inset-bottom));
-  border-top: 1px solid var(--citizen-border);
-  background-color: var(--citizen-surface);
+  gap: 8px;
+  left: calc(10px + env(safe-area-inset-left));
+  right: calc(10px + env(safe-area-inset-right));
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  width: auto;
+  max-width: 600px;
+  margin-inline: auto;
+  min-height: 60px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  z-index: 45;
+  animation: taxpayer-mobile-nav-enter 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.citizen-bottom-nav__item,
-.citizen-bottom-nav__item.MuiButton-root.MuiButton-sizeSmall {
+.taxpayer-mobile-dock__pill {
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 60px;
+  padding: 4px;
+  border: 1px solid var(--citizen-border);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--citizen-surface) 96%, transparent);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 8px 24px rgba(15, 29, 52, 0.08), 0 2px 6px rgba(15, 29, 52, 0.04);
+}
+
+.taxpayer-mobile-dock__divider {
+  width: 1px;
+  height: 24px;
+  flex: 0 0 1px;
+  background: var(--citizen-border);
+  margin-inline: 1px;
+}
+
+.citizen-bottom-nav__item.taxpayer-mobile-dock__tab {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  height: 50px;
+  min-height: 50px;
+  display: inline-flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
-  min-height: 52px;
-  padding: 4px 2px;
-  border-radius: 12px;
-  font-size: 14px;
-  line-height: 1.2;
-  font-weight: 400;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 15px;
+  background: transparent;
   color: var(--citizen-muted);
+  font-size: 14px;
+  line-height: 16px;
+  font-weight: 400;
   text-decoration: none;
   text-align: center;
-  min-width: 0;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 
-.citizen-bottom-nav__item:hover {
-  background-color: var(--citizen-surface-hover);
-  color: var(--citizen-text);
+.citizen-bottom-nav__item.taxpayer-mobile-dock__tab svg {
+  flex-shrink: 0;
 }
 
-.citizen-bottom-nav__item[aria-current='page'] {
-  background-color: var(--citizen-surface-selected);
-  color: var(--citizen-text);
+.taxpayer-mobile-dock__tab .taxpayer-mobile-dock__label {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 400;
 }
 
-.citizen-bottom-nav__pay.MuiButton-root.MuiButton-sizeSmall {
-  background-color: var(--color-taxpay-primary);
+.citizen-bottom-nav__item.taxpayer-mobile-dock__tab:hover {
+  background: var(--citizen-surface-hover);
+  color: var(--citizen-text);
+}
+
+.citizen-bottom-nav__item.taxpayer-mobile-dock__tab--active,
+.citizen-bottom-nav__item.taxpayer-mobile-dock__tab[aria-current='page'] {
+  background: var(--citizen-surface-selected);
+  border-color: transparent;
+  color: var(--color-taxpay-primary, #2C5EAD);
+  font-weight: 400;
+}
+
+.citizen-bottom-nav__item.taxpayer-mobile-dock__tab--active svg,
+.citizen-bottom-nav__item.taxpayer-mobile-dock__tab[aria-current='page'] svg {
+  color: var(--color-taxpay-primary, #2C5EAD);
+}
+
+.citizen-bottom-nav__item.taxpayer-mobile-dock__pay.MuiButton-root.MuiButton-sizeSmall {
+  flex: 0 0 auto;
+  width: auto;
+  height: 60px;
+  min-height: 60px;
+  min-width: 96px;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 12px;
+  border: 1px solid var(--color-taxpay-primary-hover, #24549D);
+  border-radius: 20px;
+  background-color: var(--color-taxpay-primary, #2C5EAD);
   color: #FFFFFF;
-  padding: 4px 2px;
-  min-width: 0;
   font-size: 14px;
-  line-height: 1.2;
+  line-height: 18px;
   font-weight: 400;
-  box-shadow: none;
+  white-space: nowrap;
+  text-transform: none;
+  box-shadow: 0 8px 22px rgba(30, 68, 132, 0.28), 0 2px 6px rgba(30, 68, 132, 0.14);
+  transition: background-color 160ms ease, transform 140ms ease;
+}
+
+.citizen-bottom-nav__item.taxpayer-mobile-dock__pay.MuiButton-root.MuiButton-sizeSmall svg {
+  flex-shrink: 0;
+  color: #FFFFFF;
+}
+
+.citizen-bottom-nav__item.taxpayer-mobile-dock__pay.MuiButton-root.MuiButton-sizeSmall:hover {
+  background-color: var(--color-taxpay-primary-hover, #24549D);
+  color: #FFFFFF;
+}
+
+.citizen-bottom-nav__item.taxpayer-mobile-dock__pay.MuiButton-root.MuiButton-sizeSmall:active {
+  transform: scale(0.97);
+}
+
+@media (min-width: 540px) {
+  .citizen-bottom-nav.taxpayer-mobile-dock {
+    left: calc(16px + env(safe-area-inset-left));
+    right: calc(16px + env(safe-area-inset-right));
+    gap: 10px;
+  }
+
+  .taxpayer-mobile-dock__pill {
+    height: 58px;
+    padding: 5px;
+    gap: 4px;
+  }
+
+  .citizen-bottom-nav__item.taxpayer-mobile-dock__tab {
+    height: 46px;
+    min-height: 46px;
+    flex-direction: row;
+    gap: 6px;
+    padding: 0 12px;
+    line-height: 18px;
+  }
+
+  .citizen-bottom-nav__item.taxpayer-mobile-dock__pay.MuiButton-root.MuiButton-sizeSmall {
+    height: 58px;
+    min-height: 58px;
+    min-width: 110px;
+    gap: 6px;
+    padding: 0 16px;
+  }
+}
+
+@media (max-width: 430px) {
+  .citizen-bottom-nav.taxpayer-mobile-dock {
+    left: calc(6px + env(safe-area-inset-left));
+    right: calc(6px + env(safe-area-inset-right));
+    gap: 5px;
+  }
+
+  .taxpayer-mobile-dock__pill {
+    height: 58px;
+    padding: 3px;
+    gap: 0;
+    border-radius: 18px;
+  }
+
+  .taxpayer-mobile-dock__divider {
+    margin-inline: 0;
+  }
+
+  .citizen-bottom-nav__item.taxpayer-mobile-dock__tab {
+    height: 50px;
+    min-height: 50px;
+    gap: 2px;
+    padding: 4px 2px;
+    border: 0;
+  }
+
+  .citizen-bottom-nav__item.taxpayer-mobile-dock__pay.MuiButton-root.MuiButton-sizeSmall {
+    height: 58px;
+    min-height: 58px;
+    min-width: 64px;
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px 7px;
+    line-height: 16px;
+    border-radius: 18px;
+  }
+}
+
+@media (max-height: 450px) {
+  .taxpay-taxpayer-reference .citizen-header {
+    position: static;
+  }
+
+  .taxpayer-mobile-dock__pill,
+  .citizen-bottom-nav__item.taxpayer-mobile-dock__pay.MuiButton-root.MuiButton-sizeSmall {
+    height: 50px;
+    min-height: 50px;
+  }
+
+  .taxpayer-mobile-dock__pill {
+    padding-block: 2px;
+  }
+
+  .citizen-bottom-nav__item.taxpayer-mobile-dock__tab {
+    height: 44px;
+    min-height: 44px;
+  }
+}
+
+/* Signed-in mobile scroll-down 4-corner bordered icon buttons (<= 900px only). */
+.taxpayer-mobile-corners {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 48;
+}
+
+.taxpayer-mobile-corner.MuiButtonBase-root {
+  pointer-events: auto;
+  position: fixed;
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  min-height: 48px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--citizen-border);
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--citizen-surface) 96%, transparent);
+  backdrop-filter: blur(12px);
+  color: var(--citizen-text);
+  box-shadow: 0 6px 20px rgba(15, 29, 52, 0.09), 0 2px 6px rgba(15, 29, 52, 0.04);
+  animation: taxpayer-mobile-corner-enter 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background-color 160ms ease, border-color 160ms ease, transform 140ms ease;
+}
+
+.taxpayer-mobile-corner.MuiButtonBase-root:hover {
+  background: var(--citizen-surface-hover);
+}
+
+.taxpayer-mobile-corner.MuiButtonBase-root:active {
+  transform: scale(0.95);
+}
+
+.taxpayer-mobile-corner.citizen-corner--top-left {
+  top: calc(14px + env(safe-area-inset-top));
+  left: calc(14px + env(safe-area-inset-left));
+}
+
+.taxpayer-mobile-corner.citizen-corner--top-right {
+  top: calc(14px + env(safe-area-inset-top));
+  right: calc(14px + env(safe-area-inset-right));
+}
+
+.taxpayer-mobile-corner.citizen-corner--bottom-left {
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  left: calc(14px + env(safe-area-inset-left));
+}
+
+.taxpayer-mobile-corner.citizen-corner--bottom-right {
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  right: calc(14px + env(safe-area-inset-right));
+}
+
+.taxpayer-mobile-corner--home.MuiButtonBase-root {
+  color: var(--color-taxpay-primary, #2C5EAD);
+}
+
+.taxpayer-mobile-corner--pay.MuiButtonBase-root {
+  background: var(--color-taxpay-primary, #2C5EAD);
+  border-color: var(--color-taxpay-primary-hover, #24549D);
+  color: #FFFFFF;
+  box-shadow: 0 8px 20px rgba(30, 68, 132, 0.28), 0 2px 6px rgba(30, 68, 132, 0.14);
+}
+
+.taxpayer-mobile-corner--pay.MuiButtonBase-root:hover {
+  background: var(--color-taxpay-primary-hover, #24549D);
+  color: #FFFFFF;
+}
+
+.taxpayer-mobile-corner__icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.taxpayer-mobile-corner__dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  background: #E55353;
+  border: 1.5px solid var(--citizen-surface);
+  pointer-events: none;
+}
+
+@keyframes taxpayer-mobile-nav-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes taxpayer-mobile-corner-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .citizen-header,
+  .citizen-bottom-nav.taxpayer-mobile-dock,
+  .taxpayer-mobile-corner.MuiButtonBase-root,
+  .taxpayer-mobile-nav__header-btn.MuiButtonBase-root,
+  .citizen-bottom-nav__item.taxpayer-mobile-dock__tab,
+  .citizen-bottom-nav__item.taxpayer-mobile-dock__pay.MuiButton-root.MuiButton-sizeSmall {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 .citizen-pay-popover {
   position: fixed;
-  right: 8px;
-  bottom: calc(72px + env(safe-area-inset-bottom));
+  right: calc(12px + env(safe-area-inset-right));
+  bottom: calc(84px + env(safe-area-inset-bottom));
   z-index: 60;
   min-width: 210px;
   max-width: calc(100vw - 16px);
@@ -930,9 +1269,14 @@ body {
   gap: 4px;
   padding: 8px;
   border: 1px solid var(--citizen-border);
-  border-radius: 14px;
+  border-radius: 16px;
   background-color: var(--citizen-surface);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  box-shadow: 0 12px 28px rgba(15, 29, 52, 0.14);
+}
+
+.citizen-pay-popover.citizen-pay-popover--compact {
+  right: calc(14px + env(safe-area-inset-right));
+  bottom: calc(74px + env(safe-area-inset-bottom));
 }
 
 .citizen-pay-popover__item.MuiButtonBase-root {
@@ -1194,7 +1538,7 @@ body {
 .taxpay-workspace-main {
   width: 100%;
   margin-left: 0;
-  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  padding-bottom: var(--taxpay-mobile-dock-clearance, calc(96px + env(safe-area-inset-bottom)));
 }
 
 @layer components {

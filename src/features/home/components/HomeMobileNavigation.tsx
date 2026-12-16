@@ -60,7 +60,7 @@ export function HomeMobileNavigation({
       if (resolvePublicCompactHomeAction(activeKey) === 'scroll-top') {
         const prefersReduced =
           typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
+        window.scrollTo({ top: 0, behavior: prefersReduced ? 'instant' : 'smooth' });
       } else {
         onAction('home');
       }

@@ -1,4 +1,9 @@
-import { readPublicBackendConfig, type PublicBackendConfig } from '../../../config/publicBackend';
+import {
+  isBusinessBackendUrl,
+  readPublicBackendConfig,
+  readPublicCmsConfig,
+  type PublicBackendConfig,
+} from '../../../config/publicBackend';
 import type { BannerEnvConfig } from './bannerService';
 import { noteBrandingResponse } from './brandingCmsHealth';
 
@@ -26,9 +31,23 @@ export interface CmsBrandLogoRow {
 const V1_STATIC_MAPPED_LOGO_PATH = 'logos/04d6e79e-ab94-4303-97b7-0faa0d945362.jpg';
 
 function toBackendConfig(config?: BannerEnvConfig): PublicBackendConfig {
-  if (!config) return readPublicBackendConfig();
+  if (!config) return readPublicCmsConfig();
+  const rawUrl = (config.supabaseUrl ?? '').trim();
+  if (rawUrl && isBusinessBackendUrl(rawUrl)) {
+    return Object.freeze({
+      url: '',
+      publishableKey: '',
+      disabled: true,
+      isDev: config.isDev === true,
+      baseUrl: config.baseUrl ?? '/',
+      configured: false,
+      cmsRealtimeEnabled: false,
+      keySource: 'none' as const,
+      databasePurpose: 'Blocked business database CMS read',
+    });
+  }
   return readPublicBackendConfig({
-    VITE_SUPABASE_URL: config.supabaseUrl ?? '',
+    VITE_SUPABASE_URL: rawUrl,
     VITE_SUPABASE_PUBLISHABLE_KEY: config.supabasePublishableKey ?? '',
     VITE_SUPABASE_ANON_KEY: config.supabaseAnonKey ?? '',
     VITE_SUPABASE_DISABLED: config.supabaseDisabled ? 'true' : 'false',

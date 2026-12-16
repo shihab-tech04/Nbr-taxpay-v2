@@ -1,4 +1,4 @@
-import { readPublicBackendConfig, type PublicBackendConfig } from '../../../config/publicBackend';
+import { readPublicCmsConfig, type PublicBackendConfig } from '../../../config/publicBackend';
 import { brandingReadsAllowed } from './brandingCmsHealth';
 import {
   asRecord,
@@ -99,7 +99,7 @@ function failChannelAndReconnect(socket: RealtimeSocketLike): void {
 
 function connectSocket(): void {
   if (!shouldKeepAlive || activeSocket || authRejected || !brandingReadsAllowed()) return;
-  const config = activeConfigOverride ?? readPublicBackendConfig();
+  const config = activeConfigOverride ?? readPublicCmsConfig();
   const wsUrl = buildSupabaseCmsRealtimeUrl(config);
   if (!wsUrl) return;
   const factory: RealtimeSocketFactory | null =
@@ -158,7 +158,7 @@ export function startCmsRemoteRealtimeTransport(
   if (options?.config) activeConfigOverride = options.config;
   if (options?.socketFactory) activeSocketFactory = options.socketFactory;
   if (typeof options?.reconnectDelayMs === 'number' && options.reconnectDelayMs > 0) activeReconnectDelayMs = options.reconnectDelayMs;
-  if (authRejected || !buildSupabaseCmsRealtimeUrl(activeConfigOverride ?? readPublicBackendConfig())) return false;
+  if (authRejected || !buildSupabaseCmsRealtimeUrl(activeConfigOverride ?? readPublicCmsConfig())) return false;
   shouldKeepAlive = true;
   if (!activeSocket && reconnectTimer === null) connectSocket();
   return true;

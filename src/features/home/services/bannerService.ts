@@ -1,5 +1,10 @@
 import type { CSSProperties } from 'react';
-import { readPublicBackendConfig, type PublicBackendConfig } from '../../../config/publicBackend';
+import {
+  isBusinessBackendUrl,
+  readPublicBackendConfig,
+  readPublicCmsConfig,
+  type PublicBackendConfig,
+} from '../../../config/publicBackend';
 import { SLIDER2_FALLBACK_THEMES, isValidHexColor } from '../model/home.colors';
 import { LAST_VERIFIED_PUBLISHED } from '../model/home.manifest';
 import { findCategoryFallbackImage, normalizeIntroHeroAction } from '../model/home.slides';
@@ -19,10 +24,24 @@ export interface BannerEnvConfig {
   baseUrl?: string;
 }
 
-function toPublicBackendConfig(config?: BannerEnvConfig): PublicBackendConfig {
-  if (!config) return readPublicBackendConfig();
+function toPublicCmsConfig(config?: BannerEnvConfig): PublicBackendConfig {
+  if (!config) return readPublicCmsConfig();
+  const rawUrl = (config.supabaseUrl ?? '').trim();
+  if (rawUrl && isBusinessBackendUrl(rawUrl)) {
+    return Object.freeze({
+      url: '',
+      publishableKey: '',
+      disabled: true,
+      isDev: config.isDev === true,
+      baseUrl: config.baseUrl ?? '/',
+      configured: false,
+      cmsRealtimeEnabled: false,
+      keySource: 'none' as const,
+      databasePurpose: 'Blocked business database CMS read',
+    });
+  }
   return readPublicBackendConfig({
-    VITE_SUPABASE_URL: config.supabaseUrl ?? '',
+    VITE_SUPABASE_URL: rawUrl,
     VITE_SUPABASE_PUBLISHABLE_KEY: config.supabasePublishableKey ?? '',
     VITE_SUPABASE_ANON_KEY: config.supabaseAnonKey ?? '',
     VITE_SUPABASE_DISABLED: config.supabaseDisabled ? 'true' : 'false',
@@ -32,7 +51,7 @@ function toPublicBackendConfig(config?: BannerEnvConfig): PublicBackendConfig {
 }
 
 export function readBannerEnv(): BannerEnvConfig {
-  const cfg = readPublicBackendConfig();
+  const cfg = readPublicCmsConfig();
   return {
     supabaseUrl: cfg.url || undefined,
     supabasePublishableKey: cfg.publishableKey || undefined,
@@ -43,7 +62,7 @@ export function readBannerEnv(): BannerEnvConfig {
 }
 
 export function isBannerCmsConfigured(config?: BannerEnvConfig): boolean {
-  return toPublicBackendConfig(config).configured;
+  return toPublicCmsConfig(config).configured;
 }
 
 export function slider2ThemeStyle(slide?: BannerSlide): CSSProperties {
@@ -70,7 +89,7 @@ export function publicBannerImage(
   fallback: string,
   config?: BannerEnvConfig
 ): string {
-  const resolved = toPublicBackendConfig(config);
+  const resolved = toPublicCmsConfig(config);
   if (!path || !resolved.url) return fallback;
   const snapshot = Object.values(LAST_VERIFIED_PUBLISHED).find((item) => item.path === path);
   const baseUrl = resolved.baseUrl || '/';
@@ -81,7 +100,7 @@ export function publicBannerImage(
 }
 
 export function mapCmsBannerRow(row: CmsBannerRow, config?: BannerEnvConfig): BannerSlide {
-  const resolved = toPublicBackendConfig(config);
+  const resolved = toPublicCmsConfig(config);
   const categoryImage = findCategoryFallbackImage(row.service_code, resolved.baseUrl);
   const isIntroRow = !row.service_code;
   return {
@@ -113,7 +132,7 @@ export async function fetchPublishedBanners(options?: {
   fetcher?: typeof fetch;
   signal?: AbortSignal;
 }): Promise<BannerSlide[]> {
-  const resolved = toPublicBackendConfig(options?.config);
+  const resolved = toPublicCmsConfig(options?.config);
   if (!resolved.configured) {
     throw new Error('The public banner CMS is not configured.');
   }

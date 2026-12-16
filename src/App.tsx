@@ -18,6 +18,7 @@ import { CitizenMobileBottomNav } from './components/shell/CitizenMobileBottomNa
 import { CitizenMobileHeader } from './components/shell/CitizenMobileHeader';
 import { CitizenRouteSwitch } from './components/shell/CitizenRouteSwitch';
 import { TaxpayerReferenceRail } from './components/shell/TaxpayerReferenceRail';
+import { usePublicMobileNavCompact } from './components/shell/usePublicMobileNavCompact';
 import { normalizeLegacyCitizenLocation, resolveCitizenShellMode, resolveContextualReturnPath, resolveOriginShellContext } from './components/shell/citizenShellMode';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { FirstLoginNoticeDialog } from './components/account/FirstLoginNoticeDialog';
@@ -42,6 +43,10 @@ const AppRoutes: React.FC = () => {
   const isTaxpayerSession = isAuthenticated && !PUBLIC_PREVIEW;
   const shellMode = resolveCitizenShellMode(location.pathname, isAuthenticated, PUBLIC_PREVIEW);
   const normalized = normalizeLegacyCitizenLocation(location.pathname, location.search);
+  const { compact: mobileWorkspaceCompact, resetCompact: resetMobileWorkspaceCompact } = usePublicMobileNavCompact({
+    disabled: mobileMenuOpen || shellMode !== 'private-workspace' || !isTaxpayerSession,
+    desktopMinWidth: 901,
+  });
 
   useEffect(() => {
     if (normalized.changed) navigate(`${normalized.pathname}${normalized.search}${location.hash}`, { replace: true });
@@ -116,9 +121,25 @@ const AppRoutes: React.FC = () => {
       mainRef={mainContentRef}
       navbar={<Navbar />}
       desktopRail={isTaxpayerSession ? <TaxpayerReferenceRail /> : undefined}
-      mobileHeader={<CitizenMobileHeader isTaxpayer={isTaxpayerSession} menuOpen={mobileMenuOpen} onMenuOpenChange={setMobileMenuOpen} />}
+      mobileHeader={
+        <CitizenMobileHeader
+          isTaxpayer={isTaxpayerSession}
+          menuOpen={mobileMenuOpen}
+          onMenuOpenChange={setMobileMenuOpen}
+          compact={mobileWorkspaceCompact}
+        />
+      }
       footer={<Footer />}
-      mobileBottomNav={isTaxpayerSession ? <CitizenMobileBottomNav menuOpen={mobileMenuOpen} onOpenMenu={() => setMobileMenuOpen(true)} /> : undefined}
+      mobileBottomNav={
+        isTaxpayerSession ? (
+          <CitizenMobileBottomNav
+            menuOpen={mobileMenuOpen}
+            onOpenMenu={() => setMobileMenuOpen(true)}
+            compact={mobileWorkspaceCompact}
+            onResetCompact={resetMobileWorkspaceCompact}
+          />
+        ) : undefined
+      }
       previewBanner={previewBanner}
       modalBackdrop={backdropNode}
       firstLoginNotice={

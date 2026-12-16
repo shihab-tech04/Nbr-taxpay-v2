@@ -384,7 +384,7 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
         });
 
       const assertDesktopFooterSingleRow = (m, label) => {
-        assert.equal(m.footerNavItems.length, 3, `${label}: expected 3 V1 PUBLIC_FOOTER_LINKS items`);
+        assert.equal(m.footerNavItems.length, 5, `${label}: expected 5 V1 PUBLIC_FOOTER_LINKS items`);
         const tops = m.footerNavItems.map((item) => item.top);
         const topSpread = Math.max(...tops) - Math.min(...tops);
         assert.ok(topSpread <= 4, `${label}: footer nav links must remain on a single row (topSpread=${topSpread}, tops=${JSON.stringify(tops)})`);
@@ -401,7 +401,7 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
         assert.equal(m.helpCards, 1, `Home2 must render exactly 1 HelpCard at ${width}px`);
         assert.equal(m.searchInputs, 1, `Home2 must render exactly 1 search input at ${width}px`);
         if (width <= 959) {
-          assert.equal(m.quickLinks.length, 3, `MobileQuickLinks must render 3 V1 rows at ${width}px`);
+          assert.equal(m.quickLinks.length, 5, `MobileQuickLinks must render 5 V1 rows at ${width}px`);
           for (const [idx, ql] of m.quickLinks.entries()) {
             assert.ok(ql.h >= 44, `MobileQuickLinks row[${idx}] height expected >=44px at ${width}px, got ${ql.h}`);
             assert.ok(ql.pl >= 14 && ql.pt >= 10, `MobileQuickLinks row[${idx}] padding expected >=14/10px at ${width}px, got ${ql.pl}/${ql.pt}`);
@@ -411,7 +411,7 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
         if (width <= 430) {
           assert.equal(m.tier, 'mobile', `Expected mobile tier at ${width}px`);
           assert.ok(m.shellW <= 430, `Mobile shell must stay <=430px at ${width}px`);
-          assert.equal(m.gridCols, 1, `Expected 1-col V1 mobile grid at ${width}px`);
+          assert.equal(m.gridCols, 2, `Expected 2-col V1 mobile Bento grid at ${width}px`);
         } else if (width <= 959) {
           assert.equal(m.tier, 'tablet', `Expected tablet tier at ${width}px`);
           assert.ok(m.shellW >= width - 2, `Tablet shell must fill viewport width at ${width}px (got ${m.shellW})`);

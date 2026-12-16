@@ -1,4 +1,4 @@
-import { readPublicBackendConfig, type PublicBackendConfig } from '../../../config/publicBackend';
+import { isBusinessBackendUrl, readPublicCmsConfig, type PublicBackendConfig } from '../../../config/publicBackend';
 
 export interface ParsedRemoteCmsEvent {
   resource: 'banners' | 'logos';
@@ -29,8 +29,9 @@ export function parseRealtimeFrame(raw: unknown): Record<string, unknown> | null
   return asRecord(raw);
 }
 
-export function buildSupabaseCmsRealtimeUrl(config: PublicBackendConfig = readPublicBackendConfig()): string | null {
+export function buildSupabaseCmsRealtimeUrl(config: PublicBackendConfig = readPublicCmsConfig()): string | null {
   if (!config.cmsRealtimeEnabled || !config.configured || !config.url || !config.publishableKey) return null;
+  if (isBusinessBackendUrl(config.url)) return null;
   try {
     const parsed = new URL(config.url);
     const isSecure = parsed.protocol === 'https:';

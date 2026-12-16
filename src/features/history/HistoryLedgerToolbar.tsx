@@ -147,14 +147,22 @@ export const HistoryLedgerToolbar: React.FC<HistoryLedgerToolbarProps> = ({
         </div>
       )}
 
-      {activeChips.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 pt-1" aria-label="Active table filters">
-          {activeChips.map((chip) => (
-            <AppButton key={chip.key} actionType="secondary" surface="soft" size="small" endIcon={<X size={13} />} aria-label={`Remove filter: ${chip.label}`} onClick={chip.onRemove}>{chip.label}</AppButton>
-          ))}
-          <AppButton actionType="secondary" surface="ghost" size="small" onClick={handleClearAll}>{t('Clear all', 'সব ফিল্টার মুছুন')}</AppButton>
-        </div>
-      )}
+      {activeChips.length > 0 && (() => {
+        const searchOnly = activeChips.length === 1 && activeChips[0].key === 'search';
+        const clearLabel = searchOnly ? t('Clear search', 'অনুসন্ধান মুছুন') : t('Clear all', 'সব ফিল্টার মুছুন');
+        return (
+          <div className="flex flex-wrap items-center gap-2 pt-1" aria-label={t('Active table filters', 'সক্রিয় টেবিল ফিল্টার')}>
+            {activeChips.map((chip) => {
+              const removeLabel = `${t('Remove filter: ', 'ফিল্টার সরান: ')}${chip.label}`;
+              const chipAria = chip.key === 'search' && !searchOnly ? t('Clear search', 'অনুসন্ধান মুছুন') : removeLabel;
+              return (
+                <AppButton key={chip.key} actionType="secondary" surface="soft" size="small" endIcon={<X size={13} />} aria-label={chipAria} onClick={chip.onRemove}>{chip.label}</AppButton>
+              );
+            })}
+            <AppButton actionType="secondary" surface="ghost" size="small" onClick={handleClearAll}>{clearLabel}</AppButton>
+          </div>
+        );
+      })()}
     </div>
   );
 };

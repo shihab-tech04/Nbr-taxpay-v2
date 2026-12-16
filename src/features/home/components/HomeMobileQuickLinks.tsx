@@ -23,7 +23,7 @@ export function MobileQuickLinks({
     >
       <nav
         aria-label="Footer"
-        className="grid grid-cols-1 divide-y divide-[#edf1f7] sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+        className="grid grid-cols-1 divide-y divide-[#edf1f7]"
       >
         {links.map((l) => {
           const inner = (
@@ -47,6 +47,7 @@ export function MobileQuickLinks({
                 href={NBR_PUBLICATIONS_URL}
                 target="_blank"
                 rel="noopener noreferrer"
+                data-testid={`home2-footer-${l.action}`}
                 className="group flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-[#f7f9fc] active:bg-[#eff4fb]"
               >
                 {inner}
@@ -57,7 +58,7 @@ export function MobileQuickLinks({
           return (
             <AppCardButton
               key={l.action}
-              data-testid={l.action === 'report' ? 'home2-footer-report' : undefined}
+              data-testid={`home2-footer-${l.action}`}
               onClick={() => onAction(l.action)}
               className="group w-full text-left transition"
               sx={{

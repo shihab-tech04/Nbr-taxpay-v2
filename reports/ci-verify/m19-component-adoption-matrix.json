@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-16T07:10:02.562Z",
-  "sourceDigest": "d068b2cfeec4d2d34ea62af6769dbc3f37445d576cfac5c360d3abbf6979f464",
+  "generatedAt": "2026-12-16T13:34:13.036Z",
+  "sourceDigest": "204796118ed669fbee03b21af4ce0e2e95a97bcb8098c4b051d8588e843a9835",
   "m19Status": "PARTIAL_EXTERNAL_CATALOGUE_PENDING",
   "uc01To125Reconciliation": {
     "status": "EXTERNAL_ARCHIVE_ABSENT",
@@ -100,6 +100,7 @@
         "src/components/shell/CitizenHeaderControls.tsx",
         "src/components/shell/CitizenMenuDialog.tsx",
         "src/components/shell/CitizenMobileBottomNav.tsx",
+        "src/components/shell/CitizenMobileCompactCorners.tsx",
         "src/components/shell/CitizenMobileHeader.tsx",
         "src/components/shell/PublicHomeHeader.tsx",
         "src/components/shell/TaxpayerReferenceRail.tsx",
@@ -234,7 +235,7 @@
         "src/features/travel-tax/components/TravelTaxModalFooter.tsx",
         "src/features/travel-tax/components/TravelTaxPreviewStep.tsx"
       ],
-      "consumerCount": 157,
+      "consumerCount": 158,
       "designTokenAdoption": "Uses CSS semantic tokens (--citizen-*, --taxpay-*) & MUI theme via src/design-system/theme.ts",
       "responsiveBehavior": "Verified across 14 viewports (320px–1920px), zero horizontal overflow, >=44px mobile touch targets",
       "accessibility": "Semantic HTML/ARIA roles, keyboard navigation, focus-visible ring, WCAG AA contrast",

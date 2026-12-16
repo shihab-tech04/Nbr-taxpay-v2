@@ -1213,7 +1213,11 @@ test('Phase 2 Execution 02 Slice 03: Authoritative V1 desktop left rail (6 items
       )
     );
     assert.match(mobileDockHtml, /data-testid="citizen-mobile-bottom-nav"/);
-    assert.match(mobileDockHtml, /data-testid="mobile-nav-more"/);
+    assert.match(mobileDockHtml, /taxpayer-mobile-dock__pill/);
+    assert.match(mobileDockHtml, /data-testid="mobile-nav-overview"/);
+    assert.match(mobileDockHtml, /data-testid="mobile-nav-beneficiaries"/);
+    assert.match(mobileDockHtml, /data-testid="mobile-nav-activity"/);
+    assert.doesNotMatch(mobileDockHtml, /data-testid="mobile-nav-more"/);
     assert.doesNotMatch(mobileDockHtml, /data-testid="mobile-nav-ledger"/);
     assert.match(mobileDockHtml, /data-testid="mobile-nav-pay-trigger"/);
 
@@ -3401,7 +3405,12 @@ test('Rev35-UI Step 2B: HomeFooter regular nav links and MobileQuickLinks labels
     assert.doesNotMatch(footerHtml, /font-size:\s*13px/);
 
     const quickLinksHtml = renderHomeWithTheme(<MobileQuickLinks c={c} onAction={() => {}} />);
-    assert.equal((quickLinksHtml.match(/text-\[14px\]/g) ?? []).length, 3);
+    assert.equal((quickLinksHtml.match(/text-\[14px\]/g) ?? []).length, 5);
+    assert.match(quickLinksHtml, /data-testid="home2-footer-status"/);
+    assert.match(quickLinksHtml, /data-testid="home2-footer-receipts"/);
+    assert.match(quickLinksHtml, /data-testid="home2-footer-security"/);
+    assert.match(quickLinksHtml, /data-testid="home2-footer-report"/);
+    assert.match(quickLinksHtml, /data-testid="home2-footer-nbr"/);
     assert.doesNotMatch(quickLinksHtml, /text-\[13\.5px\]/);
   }
 });
@@ -4019,5 +4028,150 @@ test('V1 ceb33426: mobileNavScrollState compacts cleanly on scroll-down past 120
   assert.equal(resolvePublicCompactHomeAction('guide'), 'navigate-home');
 });
 
+test('Rev48 B16: Original CMS authority separation enforces eyqhoavnitkrajvyqvxn and blocks business DB gmuhitmaynfhipcvbvkh across config, services, and realtime', async () => {
+  const {
+    ORIGINAL_CMS_URL,
+    BUSINESS_BACKEND_URL,
+    isBusinessBackendUrl,
+    readPublicCmsConfig,
+  } = await import('../../config/publicBackend');
+  const { fetchPublishedBanners } = await import('./services/bannerService');
+  const { fetchPublishedBrandLogos } = await import('./services/logoService');
+  const { buildSupabaseCmsRealtimeUrl } = await import('./services/cmsRemoteRealtimeParser');
 
+  assert.equal(ORIGINAL_CMS_URL, 'https://eyqhoavnitkrajvyqvxn.supabase.co');
+  assert.equal(BUSINESS_BACKEND_URL, 'https://gmuhitmaynfhipcvbvkh.supabase.co');
+  assert.equal(isBusinessBackendUrl(BUSINESS_BACKEND_URL), true);
+  assert.equal(isBusinessBackendUrl(ORIGINAL_CMS_URL), false);
 
+  // 1. Explicit Original CMS config resolves to original_cms authority
+  const originalCfg = readPublicCmsConfig({
+    VITE_SUPABASE_URL: BUSINESS_BACKEND_URL,
+    VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_business_key_only',
+    VITE_TAXPAY_CMS_SUPABASE_URL: ORIGINAL_CMS_URL,
+    VITE_TAXPAY_CMS_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_original_cms_test_key',
+    VITE_CMS_PUBLICATION_NOTICES: 'true',
+  });
+  assert.equal(originalCfg.configured, true);
+  assert.equal(originalCfg.authority, 'original_cms');
+  assert.equal(originalCfg.url, ORIGINAL_CMS_URL);
+  assert.equal(originalCfg.publishableKey, 'sb_publishable_original_cms_test_key');
+  assert.equal(originalCfg.cmsRealtimeEnabled, true);
+
+  // 2. Production NEVER falls through to business DB when explicit CMS vars are omitted
+  const noFallthroughCfg = readPublicCmsConfig({
+    VITE_SUPABASE_URL: BUSINESS_BACKEND_URL,
+    VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_business_key_only',
+    DEV: false,
+  });
+  assert.equal(noFallthroughCfg.configured, false);
+  assert.equal(noFallthroughCfg.authority, 'unconfigured');
+  assert.equal(noFallthroughCfg.url, '');
+
+  // 3. Rejects pointing CMS URL at business DB or secret keys
+  const blockedBusinessCfg = readPublicCmsConfig({
+    VITE_TAXPAY_CMS_SUPABASE_URL: BUSINESS_BACKEND_URL,
+    VITE_TAXPAY_CMS_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_wrong_target',
+  });
+  assert.equal(blockedBusinessCfg.configured, false);
+  assert.equal(blockedBusinessCfg.url, '');
+
+  const blockedSecretCfg = readPublicCmsConfig({
+    VITE_TAXPAY_CMS_SUPABASE_URL: ORIGINAL_CMS_URL,
+    VITE_TAXPAY_CMS_SUPABASE_PUBLISHABLE_KEY: 'sb_secret_never_allowed',
+  });
+  assert.equal(blockedSecretCfg.configured, false);
+
+  // 4. Isolated local dev fixture allowed only in DEV with non-hosted test URL
+  const devFixtureCfg = readPublicCmsConfig({
+    VITE_SUPABASE_URL: 'https://cms.invalid',
+    VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_dev_fixture',
+    DEV: true,
+  });
+  assert.equal(devFixtureCfg.configured, true);
+  assert.equal(devFixtureCfg.authority, 'isolated_fixture');
+
+  // 5. Services and realtime URL builder refuse BUSINESS_BACKEND_URL even when passed directly
+  let fetchCalled = false;
+  const guardFetch = (async () => {
+    fetchCalled = true;
+    return new Response('[]', { status: 200 });
+  }) as unknown as typeof fetch;
+
+  await assert.rejects(
+    () =>
+      fetchPublishedBanners({
+        fetchImpl: guardFetch,
+        config: { url: BUSINESS_BACKEND_URL, publishableKey: 'sb_publishable_test' },
+      }),
+    /not configured/i
+  );
+  assert.equal(fetchCalled, false);
+
+  const blockedLogo = await fetchPublishedBrandLogos({
+    fetchImpl: guardFetch,
+    config: { url: BUSINESS_BACKEND_URL, publishableKey: 'sb_publishable_test' },
+  });
+  assert.equal(blockedLogo.source, 'fallback');
+  assert.equal(fetchCalled, false);
+
+  assert.equal(
+    buildSupabaseCmsRealtimeUrl({
+      url: BUSINESS_BACKEND_URL,
+      publishableKey: 'sb_publishable_test',
+      disabled: false,
+      isDev: false,
+      baseUrl: '/',
+      configured: true,
+      cmsRealtimeEnabled: true,
+      keySource: 'publishable',
+      databasePurpose: 'test',
+    }),
+    null
+  );
+  assert.match(
+    buildSupabaseCmsRealtimeUrl(originalCfg) ?? '',
+    /^wss:\/\/eyqhoavnitkrajvyqvxn\.supabase\.co\/realtime\/v1\/websocket/
+  );
+});
+
+test('Rev48 B01/B02/B03: Home2 mobile 2-col Bento grid, 5-link footer, compact 4-corner signed-in nav, and V1 Requested for correction label', async () => {
+  const { MemoryRouter } = await import('react-router-dom');
+  const { HomeServiceGrid } = await import('./components/HomeServiceGrid');
+  const { CitizenMobileBottomNav } = await import('../../components/shell/CitizenMobileBottomNav');
+  const { CitizenMobileHeader } = await import('../../components/shell/CitizenMobileHeader');
+  const { canonicalPaymentStatusLabel } = await import('../../shared/paymentStatusLifecycle');
+  const { AppProvider } = await import('../../shared/AppContext');
+
+  const gridHtml = renderHomeWithTheme(<HomeServiceGrid c={homeCopy.en} variant="mobile" onAction={() => {}} />);
+  assert.match(gridHtml, /grid-cols-2/);
+  assert.match(gridHtml, /Find &amp; download/);
+  assert.match(gridHtml, /Request &amp; track/);
+  assert.match(gridHtml, /Reuse &amp; edit/);
+  assert.match(gridHtml, /Continue later/);
+
+  const compactNavHtml = renderHomeWithTheme(
+    <AppProvider>
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <CitizenMobileBottomNav compact />
+      </MemoryRouter>
+    </AppProvider>
+  );
+  assert.match(compactNavHtml, /data-testid="mobile-compact-nav"/);
+  assert.match(compactNavHtml, /citizen-corner--top-left/);
+  assert.match(compactNavHtml, /citizen-corner--top-right/);
+  assert.match(compactNavHtml, /citizen-corner--bottom-left/);
+  assert.match(compactNavHtml, /citizen-corner--bottom-right/);
+
+  const hiddenHeaderHtml = renderHomeWithTheme(
+    <AppProvider>
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <CitizenMobileHeader isTaxpayer compact />
+      </MemoryRouter>
+    </AppProvider>
+  );
+  assert.match(hiddenHeaderHtml, /citizen-header--hidden/);
+
+  assert.equal(canonicalPaymentStatusLabel('REQUESTED_FOR_CORRECTION', 'en'), 'Requested for correction');
+  assert.equal(canonicalPaymentStatusLabel('REQUESTED_FOR_CORRECTION', 'bn'), 'সংশোধনের আবেদন');
+});

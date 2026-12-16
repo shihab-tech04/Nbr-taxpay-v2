@@ -4930,7 +4930,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
           overflow: document.documentElement.scrollWidth > window.innerWidth,
         }));
         assert.equal(mob.header, true, `Mobile header must render at ${width}px`);
-        assert.equal(mob.dockCount, 5, `Mobile bottom dock must render 5 items at ${width}px`);
+        assert.equal(mob.dockCount, 4, `Mobile bottom dock must render 4 items (3 pill tabs + Pay tax CTA) at ${width}px`);
         assert.equal(mob.rail, 0, `Desktop rail must unmount <=900px (${width}px)`);
         assert.equal(mob.overflow, false, `Mobile workspace must not overflow at ${width}px`);
       }

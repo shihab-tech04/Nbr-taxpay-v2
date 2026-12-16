@@ -84,26 +84,26 @@ export const en: HomeCopy = {
     certs: {
       title: 'Tax certificates',
       body: 'Download tax certificates.',
-      short: 'Download tax certificates.',
+      short: 'Find & download',
     },
     corrections: {
       title: 'Corrections & requests',
       body: 'Request corrections and follow their progress.',
-      short: 'Request corrections and follow their progress.',
+      short: 'Request & track',
     },
     again: {
       title: 'Pay again',
       body: 'Reuse and edit a previous payment.',
-      short: 'Reuse and edit a previous payment.',
+      short: 'Reuse & edit',
     },
     drafts: {
       title: 'Saved drafts',
       body: 'Save a payment and continue it later.',
-      short: 'Save a payment and continue it later.',
+      short: 'Continue later',
     },
     secure: {
       title: 'Secure & NBR-aligned',
-      body: 'Encrypted payments and payment records',
+      body: 'Encrypted payments and payment record lookup.',
     },
   },
   links: {

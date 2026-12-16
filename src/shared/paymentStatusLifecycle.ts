@@ -23,7 +23,7 @@ export const CANONICAL_PAYMENT_STATUS_ORDER: readonly CanonicalPaymentStatus[] =
 
 const STATUS_LABELS: Record<CanonicalPaymentStatus, { en: string; bn: string }> = {
   RECORDED: { en: 'Recorded', bn: 'নথিভুক্ত' },
-  REQUESTED_FOR_CORRECTION: { en: 'Correction requested', bn: 'সংশোধনের আবেদন' },
+  REQUESTED_FOR_CORRECTION: { en: 'Requested for correction', bn: 'সংশোধনের আবেদন' },
   CORRECTION_APPROVED: { en: 'Correction approved', bn: 'সংশোধন অনুমোদিত' },
   CORRECTION_REJECTED: { en: 'Correction rejected', bn: 'সংশোধন প্রত্যাখ্যাত' },
   REPORTED: { en: 'Reported', bn: 'রিপোর্টকৃত' },

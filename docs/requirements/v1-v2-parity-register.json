@@ -1,6 +1,6 @@
 {
-  "schemaVersion": "rev46.1-parity-register-v1",
-  "generatedAt": "2026-12-15T02:20:00Z",
+  "schemaVersion": "rev48-parity-register-v1",
+  "generatedAt": "2026-12-16T13:32:00Z",
   "baselineControl": {
     "historicalV1ReferenceSha": "6ae9ac14b47d6010e5ba0edb8dbf4e88541660be",
     "historicalV1BaselineImmutable": true,
@@ -16,8 +16,8 @@
       "coreJourneys": 25
     },
     "priorV1MainReferenceSha": "971da213abf78e0cebfd5d0582261b2f4b959dde",
-    "intermediateV1MainSha": "4d6bd5d5c150fe21dc575ef2b74c8b0b8b127e76",
-    "currentV1ReferenceSha": "01e6d8a7e3118757636f34359b0487c441748ef6",
+    "intermediateV1MainSha": "01e6d8a7e3118757636f34359b0487c441748ef6",
+    "currentV1ReferenceSha": "faad16e8af05255a0a8efc3eb147a58028a934b9",
     "v1SourceRepository": "https://github.com/shihab-tech04/nbr-taxpay",
     "startingV2Sha": "untracked-cleanroom-export (no .git metadata in sandbox workspace)",
     "finalV2Sha": "untracked-cleanroom-export (verified via deterministic sourceDigest in docs/requirements/evidence-manifest.json)",

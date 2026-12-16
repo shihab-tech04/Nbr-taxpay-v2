@@ -1,5 +1,5 @@
 import React from 'react';
-import { CreditCard, FileCheck2, FileText } from 'lucide-react';
+import { CreditCard, FileCheck, FileText } from 'lucide-react';
 import { AppCardButton } from '../../../design-system/buttons';
 import type { HomeAction, HomeCopy } from '../model/home.types';
 import { HOME_COLORS } from '../model/home.colors';
@@ -9,7 +9,7 @@ const surface = 'rounded-[22px] ring-1 ring-black/[0.04]';
 const desktopHover =
   'transition duration-200 ease-in-out hover:-translate-y-0.5 hover:ring-black/[0.08] hover:shadow-[0_14px_30px_-18px_rgba(15,29,52,0.28)]';
 
-const STEP_ICONS = [FileText, CreditCard, FileCheck2] as const;
+const STEP_ICONS = [FileText, CreditCard, FileCheck] as const;
 
 function PaymentStepsTrack({
   all,

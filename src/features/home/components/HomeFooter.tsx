@@ -83,7 +83,7 @@ export function HomeFooter({
             <span className="h-6 w-px shrink-0" style={{ backgroundColor: HOME_COLORS.border }} aria-hidden="true" />
             <CitizenFooterBrand isBn={isBn} logoTestId="home2-footer-logo" onNavigateHome={() => onAction('home')} />
           </div>
-          <nav aria-label="Footer" data-testid="home2-footer-nav" className="flex flex-wrap lg:flex-nowrap items-center gap-x-0.5 gap-y-1">
+          <nav aria-label="Footer" data-testid="home2-footer-nav" className="flex flex-wrap xl:flex-nowrap items-center gap-x-0.5 gap-y-1">
             {links.map((l) =>
               l.external ? (
                 <AppButton
@@ -91,6 +91,7 @@ export function HomeFooter({
                   href={NBR_PUBLICATIONS_URL}
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-testid={`home2-footer-${l.action}`}
                   actionType="secondary"
                   palette="home"
                   surface="ghost"
@@ -107,7 +108,7 @@ export function HomeFooter({
                   palette="home"
                   surface="ghost"
                   size="small"
-                  data-testid={l.action === 'report' ? 'home2-footer-report' : undefined}
+                  data-testid={`home2-footer-${l.action}`}
                   onClick={() => onAction(l.action)}
                   sx={FOOTER_NAV_BTN_SX}
                 >

@@ -5,18 +5,24 @@ import { AppButton, AppIconButton } from '../../design-system/buttons';
 import { usePreferences } from '../../shared/PreferencesContext';
 import { useDomainState } from '../../shared/DomainStateContext';
 import { CitizenSohojkorLogo } from './CitizenBrandPrimitives';
+import { isMobileDockSlotActive } from './citizenNavConfig';
 import { CitizenMenuDialog } from './CitizenMenuDialog';
+
+const MOBILE_NAV_ICON_SIZE = 20;
+const MOBILE_NAV_ICON_STROKE = 2;
 
 interface CitizenMobileHeaderProps {
   isTaxpayer: boolean;
   menuOpen?: boolean;
   onMenuOpenChange?: (open: boolean) => void;
+  compact?: boolean;
 }
 
 export const CitizenMobileHeader: React.FC<CitizenMobileHeaderProps> = ({
   isTaxpayer,
   menuOpen,
   onMenuOpenChange,
+  compact = false,
 }) => {
   const { language, setLanguage } = usePreferences();
   const { unreadNotificationCount } = useDomainState();
@@ -26,6 +32,9 @@ export const CitizenMobileHeader: React.FC<CitizenMobileHeaderProps> = ({
   const resolvedOpen = menuOpen ?? internalOpen;
   const setMenuOpen = onMenuOpenChange ?? setInternalOpen;
   const bn = language === 'bn';
+  const moreActive = isTaxpayer && isMobileDockSlotActive('more', location.pathname, location.search);
+  const notifActive = location.pathname === '/notifications';
+  const hiddenByCompact = isTaxpayer && compact;
 
   useEffect(() => {
     setMenuOpen(false);
@@ -33,19 +42,26 @@ export const CitizenMobileHeader: React.FC<CitizenMobileHeaderProps> = ({
 
   return (
     <>
-      <header data-testid="citizen-mobile-header" className="citizen-header">
+      <header
+        data-testid="citizen-mobile-header"
+        inert={hiddenByCompact || undefined}
+        data-taxpay-own-inert={hiddenByCompact ? 'true' : 'false'}
+        className={`citizen-header${hiddenByCompact ? ' citizen-header--hidden' : ''}`}
+      >
         <div className="citizen-header__inner citizen-header__inner--standard">
           <AppIconButton
             data-testid="citizen-mobile-menu-trigger"
-            className="citizen-mobile-menu-trigger"
+            data-mobile-dock-more={isTaxpayer && !hiddenByCompact ? 'true' : undefined}
+            className={`citizen-mobile-menu-trigger taxpayer-mobile-nav__header-btn${moreActive ? ' taxpayer-mobile-nav__header-btn--active' : ''}`}
             aria-label={bn ? 'মেনু খুলুন' : 'Open menu'}
             aria-haspopup="dialog"
             aria-expanded={resolvedOpen}
+            aria-current={moreActive ? 'page' : undefined}
             aria-controls={resolvedOpen ? 'citizen-menu-dialog' : undefined}
             onClick={() => setMenuOpen(true)}
             size="small"
           >
-            <Menu size={22} aria-hidden="true" />
+            <Menu size={MOBILE_NAV_ICON_SIZE} strokeWidth={MOBILE_NAV_ICON_STROKE} aria-hidden="true" />
           </AppIconButton>
 
           <AppButton
@@ -64,13 +80,14 @@ export const CitizenMobileHeader: React.FC<CitizenMobileHeaderProps> = ({
             {isTaxpayer ? (
               <AppIconButton
                 data-testid="mobile-header-notifications-btn"
-                className="citizen-header__notification"
+                className={`citizen-header__notification taxpayer-mobile-nav__header-btn${notifActive ? ' taxpayer-mobile-nav__header-btn--active' : ''}`}
                 aria-label={bn ? 'বিজ্ঞপ্তি' : 'Notifications'}
+                aria-current={notifActive ? 'page' : undefined}
                 title={bn ? 'বিজ্ঞপ্তি' : 'Notifications'}
                 onClick={() => navigate('/notifications')}
                 size="small"
               >
-                <Bell size={21} aria-hidden="true" />
+                <Bell size={MOBILE_NAV_ICON_SIZE} strokeWidth={MOBILE_NAV_ICON_STROKE} aria-hidden="true" />
                 {unreadNotificationCount > 0 && (
                   <span
                     data-testid="mobile-header-notifications-badge"
