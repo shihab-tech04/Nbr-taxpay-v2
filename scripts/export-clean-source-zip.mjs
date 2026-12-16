@@ -29,6 +29,7 @@ const EXCLUDED_TOP_DIRS = new Set([
   '.git',
   '.playwright-cli',
   '.aistudio',
+  '.aistudio-verify',
 ]);
 
 const EXCLUDED_PREFIXES = [
@@ -38,7 +39,7 @@ const EXCLUDED_PREFIXES = [
   'reports/clean-export/',
 ];
 
-const EXCLUDED_FILE_PATTERN = /(?:^|\/)(?:\.DS_Store|\.env(?!\.example$).*|.*\.(?:log|tmp|bak|orig|swp))$/i;
+const EXCLUDED_FILE_PATTERN = /(?:^|\/)(?:\.DS_Store|\.env(?!\.example$).*|package-lock\.json|.*\.(?:log|tmp|bak|orig|swp|zip))$/i;
 
 function sha256Buffer(buf) {
   return crypto.createHash('sha256').update(buf).digest('hex');
@@ -158,7 +159,11 @@ function main() {
       e.path.startsWith('node_modules/') ||
       e.path.startsWith('.playwright-cli/') ||
       e.path.startsWith('.aistudio/') ||
+      e.path.startsWith('.aistudio-verify/') ||
+      e.path.startsWith('reports/browser-failures/') ||
       /(?:^|\/)\.env(?!\.example$)/.test(e.path) ||
+      /(?:^|\/)package-lock\.json$/i.test(e.path) ||
+      /\.zip$/i.test(e.path) ||
       /public\/assets\/aistudio\//.test(e.path)
   );
   if (junkEntries.length > 0) {

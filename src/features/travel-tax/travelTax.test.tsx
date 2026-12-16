@@ -60,6 +60,26 @@ function renderTravelWith(ui: React.ReactElement, mode: 'light' | 'dark' = 'ligh
   );
 }
 
+function withFixedTestClock<T>(isoUtc: string, fn: () => T): T {
+  const fixedMs = Date.parse(isoUtc);
+  const RealDate = globalThis.Date;
+  class FixedClockDate extends RealDate {
+    constructor(...args: unknown[]) {
+      if (args.length === 0) super(fixedMs);
+      else super(...(args as [string | number | Date]));
+    }
+    static now(): number {
+      return fixedMs;
+    }
+  }
+  globalThis.Date = FixedClockDate as unknown as DateConstructor;
+  try {
+    return fn();
+  } finally {
+    globalThis.Date = RealDate;
+  }
+}
+
 function runTravelFlowSteps(
   steps: Array<(flow: ReturnType<typeof useTravelTaxFlow>) => void>,
   initialEntry: string | { pathname: string; state?: unknown } = { pathname: '/travel-tax', state: { walkInConfirmed: true } }
@@ -872,9 +892,13 @@ test('WP03/WP04a MS01-MS15: TravelSummaryBreakdown (0/1/<=2/>2/pending/EN/BN) an
   const { TravelSummaryBreakdown } = await import('./components/TravelSummaryBreakdown');
   const { buildTravelSummaryBreakdown } = await import('./travelSummaryUtils');
 
+  const refTodayYmd = '2026-12-15';
   const baseDetails = { travelMode: 'Land' as const, departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2026-12-15' };
   const pSingle = [{ id: 'p1', passportType: 'BD' as const, passportNumber: 'TEST123456', passportMasked: '••••3456', passengerName: 'Md. Rafiqul Islam', dob: '1988-05-14' }];
-  const singleData = buildTravelSummaryBreakdown(pSingle, baseDetails, 'en');
+  const singleData = buildTravelSummaryBreakdown(pSingle, baseDetails, 'en', undefined, refTodayYmd);
+  assert.equal(singleData.allCalculated, true);
+  assert.equal(singleData.isProvisional, false);
+  assert.equal(singleData.readyForReview, true);
   assert.equal(singleData.disclosureTotalText, '৳ 1,000');
   const singleHtml = renderTravelWith(<TravelSummaryBreakdown data={singleData} travelMode="Land" passengerCount={1} />, 'light', 'en');
   assert.match(singleHtml, /Ages 13\+: Full rate/);
@@ -885,7 +909,9 @@ test('WP03/WP04a MS01-MS15: TravelSummaryBreakdown (0/1/<=2/>2/pending/EN/BN) an
     { id: 'p2', passportType: 'BD' as const, passportNumber: 'TEST230002', passportMasked: '••••0002', passengerName: 'Tanvir Ahmed', dob: '2017-04-10' },
     { id: 'p3', passportType: 'BD' as const, passportNumber: 'TEST230003', passportMasked: '••••0003', passengerName: 'Ayaan Hossain', dob: '2023-02-18' },
   ];
-  const groupedData = buildTravelSummaryBreakdown(pThree, baseDetails, 'en');
+  const groupedData = buildTravelSummaryBreakdown(pThree, baseDetails, 'en', undefined, refTodayYmd);
+  assert.equal(groupedData.allCalculated, true);
+  assert.equal(groupedData.isProvisional, false);
   assert.equal(groupedData.disclosureTotalText, '৳ 1,500');
   const groupedHtml = renderTravelWith(<TravelSummaryBreakdown data={groupedData} travelMode="Land" passengerCount={3} />, 'light', 'en');
   assert.match(groupedHtml, /Full rate \(13\+\)/);
@@ -893,7 +919,9 @@ test('WP03/WP04a MS01-MS15: TravelSummaryBreakdown (0/1/<=2/>2/pending/EN/BN) an
   assert.match(groupedHtml, /Exempt \(0–5\)/);
   assert.doesNotMatch(groupedHtml, /Ages 13\+: Full rate/);
 
-  const pendingData = buildTravelSummaryBreakdown(pSingle, { ...baseDetails, travelDate: '' }, 'bn');
+  const pendingData = buildTravelSummaryBreakdown(pSingle, { ...baseDetails, travelDate: '' }, 'bn', undefined, refTodayYmd);
+  assert.equal(pendingData.allCalculated, false);
+  assert.equal(pendingData.isProvisional, false);
   assert.equal(pendingData.disclosureTotalText, '—');
   const pendingHtml = renderTravelWith(<TravelSummaryBreakdown data={pendingData} travelMode="Land" passengerCount={1} />, 'light', 'bn');
   assert.match(pendingHtml, /অসম্পূর্ণ/);
@@ -2076,7 +2104,7 @@ test('US-152-T02: One unchecked passenger blocks validateTravelSubmission withou
 test('US-152-T03: Returning from Payment Channel to Stage 3 preserves passenger confirmations and itinerary without reset', () => {
   const sample0 = BD_SAMPLE_PASSPORTS[0];
   let paxId = '';
-  const flow = runTravelFlowSteps([
+  const flow = withFixedTestClock('2026-12-15T06:00:00.000Z', () => runTravelFlowSteps([
     (f) => {
       f.setDraft({
         id: 'b1',
@@ -2121,7 +2149,7 @@ test('US-152-T03: Returning from Payment Channel to Stage 3 preserves passenger 
       assert.equal(f.step, 'channel');
       f.setStep('stages');
     },
-  ]);
+  ]));
   assert.equal(flow.step, 'stages');
   assert.equal(flow.stage, 3);
   assert.equal(flow.passengerConfirmations[paxId], true);
@@ -2311,7 +2339,7 @@ test('US-156-T02: Travel submission blocks missing destination, invalid port, un
 
 test('US-156-T03: Travel Stage 3 exposes Edit passengers and Edit details actions and recalculates updated summary cleanly', () => {
   const sample0 = BD_SAMPLE_PASSPORTS[0];
-  const flow = runTravelFlowSteps([
+  const flow = withFixedTestClock('2026-12-15T06:00:00.000Z', () => runTravelFlowSteps([
     (f) => {
       f.setDraft({
         id: 'ed1',
@@ -2379,7 +2407,7 @@ test('US-156-T03: Travel Stage 3 exposes Edit passengers and Edit details action
     (f) => {
       f.handleProceedFromDetails();
     },
-  ]);
+  ]));
   assert.equal(flow.stage, 3);
   assert.equal(flow.confirmedPassengers.length, 2);
   assert.equal(flow.breakdown.totalAmount, 1500);
@@ -3872,86 +3900,219 @@ test('Rev31 P2/D1/D2: Travel Tax prevents resubmitting an undeleted completed dr
   });
 
   try {
-    // 1. Submit positive-tax draft while deleteDraft throws -> tx recorded once with travel-draft:<draftId>:<uuid> idempotencyKey, draft remains in storage
-    const posSubmit = runTravelFlowSteps([
-      (f) => { f.handleEditConfirmed(f.confirmedPassengers[0].id); },
-      (f) => {
-        f.setDraft({
-          id: 'p-pos', passportType: 'BD', passportNumber: 'TEST123456', nationality: '',
-          passengerName: 'Md. Rafiqul Islam', dob: '1988-05-14', bdChecked: true, medicalAssessment: false,
-        });
-      },
-      (f) => { f.handleConfirmPassenger(); },
-      (f) => { f.togglePassengerConfirmation(f.confirmedPassengers[0].id, true); },
-      (f) => { f.handleProceedFromPreview(); },
-      (f) => { f.setChannelMode('NOW'); },
-      (f) => { f.setPaymentChannel('bKash'); },
-      (f) => { f.setAcknowledged(true); },
-      (f) => { f.handleConfirmChannelPayment(); },
-    ], { pathname: '/travel-tax', state: { draftId: posDraftRes.saved.id } });
+    withFixedTestClock('2026-12-15T06:00:00.000Z', () => {
+      // 1. Submit positive-tax draft while deleteDraft throws -> tx recorded once with travel-draft:<draftId>:<uuid> idempotencyKey, draft remains in storage
+      const posSubmit = runTravelFlowSteps([
+        (f) => { f.handleEditConfirmed(f.confirmedPassengers[0].id); },
+        (f) => {
+          f.setDraft({
+            id: 'p-pos', passportType: 'BD', passportNumber: 'TEST123456', nationality: '',
+            passengerName: 'Md. Rafiqul Islam', dob: '1988-05-14', bdChecked: true, medicalAssessment: false,
+          });
+        },
+        (f) => { f.handleConfirmPassenger(); },
+        (f) => { f.togglePassengerConfirmation(f.confirmedPassengers[0].id, true); },
+        (f) => { f.handleProceedFromPreview(); },
+        (f) => { f.setChannelMode('NOW'); },
+        (f) => { f.setPaymentChannel('bKash'); },
+        (f) => { f.setAcknowledged(true); },
+        (f) => { f.handleConfirmChannelPayment(); },
+      ], { pathname: '/travel-tax', state: { draftId: posDraftRes.saved!.id } });
 
-    assert.equal(posSubmit.step, 'success');
-    const posRef = posSubmit.completedTx?.transactionRef;
-    assert.ok(posRef);
-    assert.ok(posSubmit.completedTx?.idempotencyKey?.startsWith(`travel-draft:${posDraftRes.saved.id}:`));
+      assert.equal(posSubmit.step, 'success');
+      const posRef = posSubmit.completedTx?.transactionRef;
+      assert.ok(posRef);
+      assert.ok(posSubmit.completedTx?.idempotencyKey?.startsWith(`travel-draft:${posDraftRes.saved!.id}:`));
 
-    // Attempt to resume the undeleted positive-tax draft via routeState.draftId after clearing sessionStorage recovery
-    clearTravelRecovery(scope);
-    blockDraftDeletion = false;
-    const posResumed = runTravelFlowSteps([
-      (f) => {
-        // Attempting to trigger handleConfirmChannelPayment again on recovered completed draft must be a no-op
-        f.handleConfirmChannelPayment();
-      },
-    ], { pathname: '/travel-tax', state: { draftId: posDraftRes.saved.id } });
+      // Attempt to resume the undeleted positive-tax draft via routeState.draftId after clearing sessionStorage recovery
+      clearTravelRecovery(scope);
+      blockDraftDeletion = false;
+      const posResumed = runTravelFlowSteps([
+        (f) => {
+          // Attempting to trigger handleConfirmChannelPayment again on recovered completed draft must be a no-op
+          f.handleConfirmChannelPayment();
+        },
+      ], { pathname: '/travel-tax', state: { draftId: posDraftRes.saved!.id } });
 
-    assert.equal(posResumed.step, 'success', 'Resuming undeleted completed Travel draft must recover success step, never Stage 1');
-    assert.equal(posResumed.completedTx?.transactionRef, posRef);
-    const afterPosResume = JSON.parse(localMap.get(`sohojkor_domain_${scope}`) ?? '{}') as { drafts: PaymentDraft[]; transactions: PaymentTransaction[] };
-    assert.equal(afterPosResume.transactions.filter((t) => t.transactionRef === posRef).length, 1);
-    assert.equal(afterPosResume.drafts.some((d) => d.id === posDraftRes.saved!.id), false, 'Recovered completed Travel draft must be deleted once storage is available');
+      assert.equal(posResumed.step, 'success', 'Resuming undeleted completed Travel draft must recover success step, never Stage 1');
+      assert.equal(posResumed.completedTx?.transactionRef, posRef);
+      const afterPosResume = JSON.parse(localMap.get(`sohojkor_domain_${scope}`) ?? '{}') as { drafts: PaymentDraft[]; transactions: PaymentTransaction[] };
+      assert.equal(afterPosResume.transactions.filter((t) => t.transactionRef === posRef).length, 1);
+      assert.equal(afterPosResume.drafts.some((d) => d.id === posDraftRes.saved!.id), false, 'Recovered completed Travel draft must be deleted once storage is available');
 
-    // 2. Submit zero-tax infant draft while deleteDraft throws -> tx recorded once (totalAmount === 0), draft remains in storage
-    blockDraftDeletion = true;
-    const zeroSubmit = runTravelFlowSteps([
-      (f) => { f.handleEditConfirmed(f.confirmedPassengers[0].id); },
-      (f) => {
-        f.setDraft({
-          id: 'p-inf', passportType: 'Foreign', passportNumber: 'US998877', nationality: 'United States',
-          passengerName: 'Infant Traveler', dob: '2024-06-01', bdChecked: false, medicalAssessment: false,
-        });
-      },
-      (f) => { f.handleConfirmPassenger(); },
-      (f) => { f.togglePassengerConfirmation(f.confirmedPassengers[0].id, true); },
-      (f) => { f.handleProceedFromPreview(); }, // Zero-tax submits directly from preview
-    ], { pathname: '/travel-tax', state: { draftId: zeroDraftRes.saved.id } });
+      // 2. Submit zero-tax infant draft while deleteDraft throws -> tx recorded once (totalAmount === 0), draft remains in storage
+      blockDraftDeletion = true;
+      const zeroSubmit = runTravelFlowSteps([
+        (f) => { f.handleEditConfirmed(f.confirmedPassengers[0].id); },
+        (f) => {
+          f.setDraft({
+            id: 'p-inf', passportType: 'Foreign', passportNumber: 'US998877', nationality: 'United States',
+            passengerName: 'Infant Traveler', dob: '2024-06-01', bdChecked: false, medicalAssessment: false,
+          });
+        },
+        (f) => { f.handleConfirmPassenger(); },
+        (f) => { f.togglePassengerConfirmation(f.confirmedPassengers[0].id, true); },
+        (f) => { f.handleProceedFromPreview(); }, // Zero-tax submits directly from preview
+      ], { pathname: '/travel-tax', state: { draftId: zeroDraftRes.saved!.id } });
 
-    assert.equal(zeroSubmit.step, 'success');
-    assert.equal(zeroSubmit.completedTx?.totalAmount, 0);
-    const zeroRef = zeroSubmit.completedTx?.transactionRef;
-    assert.ok(zeroRef);
+      assert.equal(zeroSubmit.step, 'success');
+      assert.equal(zeroSubmit.completedTx?.totalAmount, 0);
+      const zeroRef = zeroSubmit.completedTx?.transactionRef;
+      assert.ok(zeroRef);
 
-    // Simulate stale session recovery pointing to stage 3 of the undeleted zero-tax draft (without routeState)
-    writeTravelRecovery(scope, {
-      activeDraftId: zeroDraftRes.saved.id,
-      activeDraftRevision: zeroDraftRes.saved.revision,
-      stage: 3,
-      passengers: [{ id: 'p-inf', passportType: 'Foreign', passportNumber: 'US998877', passportMasked: '••••8877', nationality: 'United States', passengerName: 'Infant Traveler', dob: '2024-06-01' }],
-      details: { travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2026-12-20' },
-      receiptMobile: '01712345678',
+      // Simulate stale session recovery pointing to stage 3 of the undeleted zero-tax draft (without routeState)
+      writeTravelRecovery(scope, {
+        activeDraftId: zeroDraftRes.saved!.id,
+        activeDraftRevision: zeroDraftRes.saved!.revision,
+        stage: 3,
+        passengers: [{ id: 'p-inf', passportType: 'Foreign', passportNumber: 'US998877', passportMasked: '••••8877', nationality: 'United States', passengerName: 'Infant Traveler', dob: '2024-06-01' }],
+        details: { travelMode: 'Land', departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2026-12-20' },
+        receiptMobile: '01712345678',
+      });
+      blockDraftDeletion = false;
+      const zeroRecovered = runTravelFlowSteps([
+        (f) => { f.handleProceedFromPreview(); },
+      ], { pathname: '/travel-tax' });
+
+      assert.equal(zeroRecovered.step, 'success', 'Session recovery for an undeleted completed zero-tax Travel draft must recover success step');
+      assert.equal(zeroRecovered.completedTx?.transactionRef, zeroRef);
+      const afterZeroResume = JSON.parse(localMap.get(`sohojkor_domain_${scope}`) ?? '{}') as { drafts: PaymentDraft[]; transactions: PaymentTransaction[] };
+      assert.equal(afterZeroResume.transactions.length, zeroDraftRes.next.transactions.length + 2, 'Exactly 1 positive tx and 1 zero-tax tx must exist');
+      assert.equal(afterZeroResume.drafts.some((d) => d.id === zeroDraftRes.saved!.id), false);
     });
-    blockDraftDeletion = false;
-    const zeroRecovered = runTravelFlowSteps([
-      (f) => { f.handleProceedFromPreview(); },
-    ], { pathname: '/travel-tax' });
-
-    assert.equal(zeroRecovered.step, 'success', 'Session recovery for an undeleted completed zero-tax Travel draft must recover success step');
-    assert.equal(zeroRecovered.completedTx?.transactionRef, zeroRef);
-    const afterZeroResume = JSON.parse(localMap.get(`sohojkor_domain_${scope}`) ?? '{}') as { drafts: PaymentDraft[]; transactions: PaymentTransaction[] };
-    assert.equal(afterZeroResume.transactions.length, zeroDraftRes.next.transactions.length + 2, 'Exactly 1 positive tx and 1 zero-tax tx must exist');
-    assert.equal(afterZeroResume.drafts.some((d) => d.id === zeroDraftRes.saved!.id), false);
   } finally {
     Object.defineProperty(globalThis, 'window', { configurable: true, value: prevWindow });
     Object.defineProperty(globalThis, 'CustomEvent', { configurable: true, value: prevCustomEvent });
   }
+});
+
+test('Rev47.1 Travel Tax: deterministic reference date and Dhaka midnight boundaries across today, future, past, invalid, missing dates, bands, amount-in-words, and EN/BN provisional labels', async () => {
+  const { buildTravelSummaryBreakdown } = await import('./travelSummaryUtils');
+  const refTodayYmd = '2026-12-15';
+  const baseDetails = { travelMode: 'Land' as const, departurePort: 'Benapole', destination: 'Kolkata', travelDate: '2026-12-15' };
+  const adult: ConfirmedPassenger = {
+    id: 'det-adult', passportType: 'BD', passportNumber: 'TEST123456', passportMasked: '••••3456', passengerName: 'Adult Traveler', dob: '2013-12-15',
+  };
+  const halfRate: ConfirmedPassenger = {
+    id: 'det-half', passportType: 'BD', passportNumber: 'TEST230002', passportMasked: '••••0002', passengerName: 'Half Rate Child', dob: '2014-12-15',
+  };
+  const exempt: ConfirmedPassenger = {
+    id: 'det-exempt', passportType: 'BD', passportNumber: 'TEST230003', passportMasked: '••••0003', passengerName: 'Exempt Infant', dob: '2021-12-15',
+  };
+
+  // 1. Today vs Future travel dates -> final totals, review eligible, exact band counts & amount in words
+  const todayFull = buildTravelSummaryBreakdown([adult], baseDetails, 'en', undefined, refTodayYmd);
+  assert.equal(todayFull.allCalculated, true);
+  assert.equal(todayFull.isProvisional, false);
+  assert.equal(todayFull.readyForReview, true);
+  assert.equal(todayFull.totalAmount, 1000);
+  assert.equal(todayFull.disclosureTotalText, '৳ 1,000');
+  assert.equal(todayFull.totalInWords, 'One Thousand Taka only');
+  assert.deepEqual(todayFull.bandCounts, { full: 1, half: 0, exempt: 0, pending: 0 });
+  assert.deepEqual(validateTravelDetails(baseDetails, [adult], refTodayYmd, 'en'), {});
+  assert.equal(validateTravelSubmission({
+    passengers: [adult], details: baseDetails, receiptMobile: '01712345678', passengerConfirmations: { 'det-adult': true }, todayYmd: refTodayYmd, lang: 'en',
+  }).ok, true);
+
+  const futureDetails = { ...baseDetails, travelDate: '2026-12-20' };
+  const futureMixed = buildTravelSummaryBreakdown([adult, halfRate, exempt], futureDetails, 'en', undefined, refTodayYmd);
+  assert.equal(futureMixed.allCalculated, true);
+  assert.equal(futureMixed.isProvisional, false);
+  assert.equal(futureMixed.readyForReview, true);
+  assert.equal(futureMixed.totalAmount, 1500);
+  assert.equal(futureMixed.disclosureTotalText, '৳ 1,500');
+  assert.equal(futureMixed.totalInWords, 'One Thousand Five Hundred Taka only');
+  assert.deepEqual(futureMixed.bandCounts, { full: 1, half: 1, exempt: 1, pending: 0 });
+
+  // 2. Half-rate-only and Exempt-only (zero-tax) final calculations + EN/BN amount in words
+  const halfOnlyEn = buildTravelSummaryBreakdown([halfRate], baseDetails, 'en', undefined, refTodayYmd);
+  assert.equal(halfOnlyEn.totalAmount, 500);
+  assert.equal(halfOnlyEn.disclosureTotalText, '৳ 500');
+  assert.equal(halfOnlyEn.totalInWords, 'Five Hundred Taka only');
+  assert.deepEqual(halfOnlyEn.bandCounts, { full: 0, half: 1, exempt: 0, pending: 0 });
+
+  const exemptOnlyEn = buildTravelSummaryBreakdown([exempt], baseDetails, 'en', undefined, refTodayYmd);
+  assert.equal(exemptOnlyEn.allCalculated, true);
+  assert.equal(exemptOnlyEn.readyForReview, true);
+  assert.equal(exemptOnlyEn.totalAmount, 0);
+  assert.equal(exemptOnlyEn.disclosureTotalText, '৳ 0');
+  assert.equal(exemptOnlyEn.totalInWords, 'Zero Taka only (Exempt)');
+
+  const exemptOnlyBn = buildTravelSummaryBreakdown([exempt], baseDetails, 'bn', undefined, refTodayYmd);
+  assert.equal(exemptOnlyBn.allCalculated, true);
+  assert.equal(exemptOnlyBn.disclosureTotalText, '৳ 0');
+  assert.equal(exemptOnlyBn.totalInWords, 'শূন্য টাকা (করমুক্ত)');
+
+  // 3. Past travel date -> provisional in both EN and BN, not review-ready, amount-in-words withheld, stage progression blocked
+  const pastDetails = { ...baseDetails, travelDate: '2026-12-14' };
+  const pastEn = buildTravelSummaryBreakdown([adult], pastDetails, 'en', undefined, refTodayYmd);
+  assert.equal(pastEn.allCalculated, false);
+  assert.equal(pastEn.isProvisional, true);
+  assert.equal(pastEn.readyForReview, false);
+  assert.equal(pastEn.totalAmount, 500); // On 2026-12-14 adult born 2013-12-15 is age 12 (half rate)
+  assert.equal(pastEn.disclosureTotalText, '৳ 500 (Provisional)');
+  assert.equal(pastEn.totalInWords, '—');
+
+  const pastBn = buildTravelSummaryBreakdown([adult], { ...baseDetails, travelDate: '2026-12-15' }, 'bn', undefined, '2026-12-16');
+  assert.equal(pastBn.allCalculated, false);
+  assert.equal(pastBn.isProvisional, true);
+  assert.equal(pastBn.readyForReview, false);
+  assert.equal(pastBn.totalAmount, 1000);
+  assert.equal(pastBn.disclosureTotalText, '৳ 1,000 (সাময়িক)');
+  assert.equal(pastBn.totalInWords, '—');
+
+  assert.ok(validateTravelDetails(pastDetails, [adult], refTodayYmd, 'en').travelDate);
+  assert.equal(validateTravelSubmission({
+    passengers: [adult], details: pastDetails, receiptMobile: '01712345678', passengerConfirmations: { 'det-adult': true }, todayYmd: refTodayYmd, lang: 'en',
+  }).ok, false);
+
+  // 4. Incomplete itinerary or passenger needing revalidation -> provisional total with EN/BN labels
+  const missingDest = buildTravelSummaryBreakdown([adult], { ...baseDetails, destination: '   ' }, 'en', undefined, refTodayYmd);
+  assert.equal(missingDest.isProvisional, true);
+  assert.equal(missingDest.readyForReview, false);
+  assert.equal(missingDest.disclosureTotalText, '৳ 1,000 (Provisional)');
+
+  const partialReval = buildTravelSummaryBreakdown(
+    [adult, { ...halfRate, needsRevalidation: true }],
+    baseDetails,
+    'bn',
+    undefined,
+    refTodayYmd
+  );
+  assert.equal(partialReval.isProvisional, true);
+  assert.equal(partialReval.readyForReview, false);
+  assert.equal(partialReval.disclosureTotalText, '৳ 1,000 (সাময়িক)');
+  assert.deepEqual(partialReval.bandCounts, { full: 1, half: 0, exempt: 0, pending: 1 });
+
+  // 5. Invalid and missing travel dates -> neither calculated nor provisional, disclosure '—', stage blocked
+  for (const badDate of ['', '2026-02-30', 'not-a-date']) {
+    const badRes = buildTravelSummaryBreakdown([adult], { ...baseDetails, travelDate: badDate }, 'en', undefined, refTodayYmd);
+    assert.equal(badRes.allCalculated, false);
+    assert.equal(badRes.isProvisional, false);
+    assert.equal(badRes.hasAnyCalculation, false);
+    assert.equal(badRes.readyForReview, false);
+    assert.equal(badRes.totalAmount, 0);
+    assert.equal(badRes.disclosureTotalText, '—');
+    assert.equal(badRes.totalInWords, '—');
+    assert.deepEqual(badRes.bandCounts, { full: 0, half: 0, exempt: 0, pending: 1 });
+    assert.ok(validateTravelDetails({ ...baseDetails, travelDate: badDate }, [adult], refTodayYmd, 'en').travelDate);
+  }
+
+  // 6. Dhaka midnight boundary (UTC+6): 17:59:59.999Z is still 2026-12-15 in Dhaka; 18:00:00.000Z rolls to 2026-12-16 regardless of runner TZ
+  assert.equal(getDhakaTodayYmd(new Date('2026-12-15T17:59:59.999Z')), '2026-12-15');
+  assert.equal(getDhakaTodayYmd(new Date('2026-12-15T18:00:00.000Z')), '2026-12-16');
+
+  const justBeforeDhakaMidnight = withFixedTestClock('2026-12-15T17:59:59.999Z', () =>
+    buildTravelSummaryBreakdown([adult], baseDetails, 'en')
+  );
+  assert.equal(justBeforeDhakaMidnight.allCalculated, true);
+  assert.equal(justBeforeDhakaMidnight.isProvisional, false);
+  assert.equal(justBeforeDhakaMidnight.disclosureTotalText, '৳ 1,000');
+
+  const atDhakaMidnight = withFixedTestClock('2026-12-15T18:00:00.000Z', () =>
+    buildTravelSummaryBreakdown([adult], baseDetails, 'en')
+  );
+  assert.equal(atDhakaMidnight.allCalculated, false);
+  assert.equal(atDhakaMidnight.isProvisional, true);
+  assert.equal(atDhakaMidnight.disclosureTotalText, '৳ 1,000 (Provisional)');
 });

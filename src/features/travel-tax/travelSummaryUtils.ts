@@ -39,10 +39,11 @@ export function buildTravelSummaryBreakdown(
   passengers: readonly ConfirmedPassenger[],
   details: TravelDetailsInput,
   lang: TravelLang,
-  completedTotal?: number
+  completedTotal?: number,
+  todayYmd: string = getDhakaTodayYmd()
 ): TravelSummaryBreakdownData {
   const isBn = lang === 'bn';
-  const todayDhaka = getDhakaTodayYmd();
+  const todayDhaka = isValidYmd(todayYmd) ? todayYmd : getDhakaTodayYmd();
   const hasValidDate = isValidYmd(details.travelDate);
   const allDetailsReady =
     isPortValidForMode(details.departurePort, details.travelMode) &&

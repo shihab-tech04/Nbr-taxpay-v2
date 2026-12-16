@@ -42,7 +42,7 @@ async function loginAndDismissNotices(page, baseUrl) {
   }
   await selectUser1Demo(page);
   await page.getByLabel(/^Password/i).fill('user1');
-  await page.getByRole('button', { name: /Continue with OTP/i }).click();
+  await page.getByRole('button', { name: /^(Login|লগইন)$/i }).click();
   await page.getByLabel(/One-Time Password|OTP|Demo one-time code/i).fill('123456');
   await page.getByRole('button', { name: /Verify code/i }).click();
   await page.waitForURL((u) => u.pathname.endsWith('/dashboard'), { timeout: 10000 });
@@ -53,6 +53,12 @@ async function loginAndDismissNotices(page, baseUrl) {
     await dlg.getByRole('button', { name: /Acknowledge|Close notification/i }).first().click();
     await page.waitForTimeout(80);
   }
+}
+
+async function setThemeMode(page, mode) {
+  await page.evaluate((m) => window.localStorage.setItem('sohojkor_theme', m), mode);
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForFunction((m) => document.documentElement.classList.contains('dark') === (m === 'dark'), mode, { timeout: 5000 });
 }
 
 async function seedPaginatedHistoryTransactions(page) {
@@ -617,7 +623,7 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
       // Check 650px bottom sheet + safe area vs 651px centered dialog on ReceiptModal + nested CorrectionRequestModal LIFO
       for (const vpWidth of [390, 650, 651, 1280]) {
         await page.setViewportSize({ width: vpWidth, height: viewportHeightFor(vpWidth) });
-        const targetBtn = page.locator('tbody tr').filter({ hasText: 'SOHO-2026-98124' }).getByRole('button', { name: /^Details$/i });
+        const targetBtn = page.locator('tbody tr').filter({ hasText: 'SOHO-2026-98124' }).getByRole('button').first();
         await targetBtn.scrollIntoViewIfNeeded();
         await targetBtn.click();
         const receiptModal = page.locator('#receipt-modal');
@@ -703,23 +709,22 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
         await page.goto(`${baseUrl}${route}`, { waitUntil: 'networkidle' });
         for (const width of [320, 768]) {
           await page.setViewportSize({ width, height: viewportHeightFor(width) });
+          await setThemeMode(page, 'dark');
           await page.getByTestId('citizen-mobile-menu-trigger').click();
-          await page.getByTestId('mobile-menu-theme-toggle').click();
           await page.getByTestId('mobile-menu-lang-switch').click();
           await page.getByTestId('citizen-menu-close').click();
           const darkBn = await measureViewportHealth(page);
           assert.equal(darkBn.docOverflow, false, `${route} Dark+BN docOverflow at ${width}px`);
+          await setThemeMode(page, 'light');
           await page.getByTestId('citizen-mobile-menu-trigger').click();
-          await page.getByTestId('mobile-menu-theme-toggle').click();
           await page.getByTestId('mobile-menu-lang-switch').click();
           await page.getByTestId('citizen-menu-close').click();
           const lightEn = await measureViewportHealth(page);
           assert.equal(lightEn.docOverflow, false, `${route} Light+EN docOverflow at ${width}px`);
         }
         await page.setViewportSize({ width: 1440, height: 900 });
-        await page.goto(`${baseUrl}/profile`, { waitUntil: 'networkidle' });
-        await page.getByTestId('profile-theme-toggle').click();
         await page.goto(`${baseUrl}${route}`, { waitUntil: 'networkidle' });
+        await setThemeMode(page, 'dark');
         for (const width of [1440, 1920]) {
           await page.setViewportSize({ width, height: viewportHeightFor(width) });
           await page.getByTestId('rail-lang-switch').click();
@@ -727,8 +732,7 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
           assert.equal(darkBn.docOverflow, false, `${route} Dark+BN docOverflow at ${width}px`);
           await page.getByTestId('rail-lang-switch').click();
         }
-        await page.goto(`${baseUrl}/profile`, { waitUntil: 'networkidle' });
-        await page.getByTestId('profile-theme-toggle').click();
+        await setThemeMode(page, 'light');
       }
 
       // 200% Zoom reflow (640x450 effective viewport matching 1280x900 @ 200% zoom)
@@ -787,25 +791,23 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
 
       // Check Dark+BN dashboard at mobile 320px and desktop 1280px, then restore Light+EN
       await page.setViewportSize({ width: 320, height: viewportHeightFor(320) });
+      await setThemeMode(page, 'dark');
       await page.getByTestId('citizen-mobile-menu-trigger').click();
-      await page.getByTestId('mobile-menu-theme-toggle').click();
       await page.getByTestId('mobile-menu-lang-switch').click();
       await page.getByTestId('citizen-menu-close').click();
       assert.equal((await measureViewportHealth(page)).docOverflow, false, '/dashboard Dark+BN docOverflow at 320px');
+      await setThemeMode(page, 'light');
       await page.getByTestId('citizen-mobile-menu-trigger').click();
-      await page.getByTestId('mobile-menu-theme-toggle').click();
       await page.getByTestId('mobile-menu-lang-switch').click();
       await page.getByTestId('citizen-menu-close').click();
 
       await page.setViewportSize({ width: 1280, height: viewportHeightFor(1280) });
-      await page.goto(`${baseUrl}/profile`, { waitUntil: 'networkidle' });
-      await page.getByTestId('profile-theme-toggle').click();
       await page.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle' });
+      await setThemeMode(page, 'dark');
       await page.getByTestId('rail-lang-switch').click();
       assert.equal((await measureViewportHealth(page)).docOverflow, false, '/dashboard Dark+BN docOverflow at 1280px');
       await page.getByTestId('rail-lang-switch').click();
-      await page.goto(`${baseUrl}/profile`, { waitUntil: 'networkidle' });
-      await page.getByTestId('profile-theme-toggle').click();
+      await setThemeMode(page, 'light');
 
       await page.goto(`${baseUrl}/profile`, { waitUntil: 'networkidle' });
       await page.getByTestId('profile-summary-bar').waitFor({ state: 'visible', timeout: 5000 });
@@ -845,9 +847,10 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
         }
       }
       await page.setViewportSize({ width: 1280, height: 900 });
-      await page.locator('tbody tr').first().getByRole('button', { name: /Timeline/i }).click();
+      await page.locator('tbody tr').first().locator('[data-testid^="beneficiary-profile-link-"]').click();
       const timelineDlg = page.locator('#beneficiary-timeline-dialog');
       await timelineDlg.waitFor({ state: 'visible', timeout: 5000 });
+      await timelineDlg.getByRole('button', { name: /^Table$/i }).click();
       const timelineGeom = await inspectTableGeometry(page, '#beneficiary-timeline-dialog', { checkDesktopNoOverflow: true });
       assert.ok(timelineGeom.tableCount >= 1, '#beneficiary-timeline-dialog (T09) must render AppTable at 1280px');
       assert.deepEqual(timelineGeom.issues, [], `#beneficiary-timeline-dialog table geometry issues at 1280px: ${timelineGeom.issues.join('; ')}`);
@@ -1133,7 +1136,7 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
       await user3Opt.waitFor({ state: 'visible', timeout: 5000 });
       await user3Opt.click();
       await page.getByLabel(/^Password/i).fill('user3');
-      await page.getByRole('button', { name: /Continue with OTP/i }).click();
+      await page.getByRole('button', { name: /^(Login|লগইন)$/i }).click();
       await page.getByLabel(/One-Time Password|OTP|Demo one-time code/i).fill('123456');
       await page.getByRole('button', { name: /Verify code/i }).click();
       await page.waitForURL((u) => u.pathname.endsWith('/dashboard'), { timeout: 10000 });

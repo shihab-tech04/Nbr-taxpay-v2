@@ -34,7 +34,7 @@ async function loginUser1(page, baseUrl) {
   }
   await selectUser1Demo(page);
   await page.getByLabel(/^Password/i).fill('user1');
-  await page.getByRole('button', { name: /Continue with OTP/i }).click();
+  await page.getByRole('button', { name: /^(Login|লগইন)$/i }).click();
   await page.getByLabel(/One-Time Password|OTP|Demo one-time code/i).fill('123456');
   await page.getByRole('button', { name: /Verify code/i }).click();
   await page.waitForURL((u) => u.pathname.endsWith('/dashboard'), { timeout: 10000 });
@@ -204,7 +204,7 @@ async function runPdfPrintVerification(page, baseUrl = 'http://127.0.0.1:4175', 
     await recordCheck('P01-en-multipage-pdf', async () => {
       const row = page.locator('tbody tr').filter({ hasText: 'SOHO-2026-PDFMULTI' });
       await row.waitFor({ state: 'visible', timeout: 5000 });
-      await row.getByRole('button', { name: /^Details$/i }).click();
+      await row.getByRole('button').first().click();
       const modal = page.locator('#receipt-modal');
       await modal.waitFor({ state: 'visible', timeout: 5000 });
       await modal.getByTestId('payment-certificate-paper').waitFor({ state: 'visible' });
@@ -350,7 +350,7 @@ async function runPdfPrintVerification(page, baseUrl = 'http://127.0.0.1:4175', 
       await page.getByTestId('rail-lang-switch').click();
       const row = page.locator('tbody tr').filter({ hasText: 'SOHO-2026-PDFMULTI' });
       await row.waitFor({ state: 'visible', timeout: 5000 });
-      await row.getByRole('button', { name: /বিস্তারিত/ }).click();
+      await row.getByRole('button').first().click();
       const modal = page.locator('#receipt-modal');
       await modal.waitFor({ state: 'visible', timeout: 5000 });
       await modal.getByTestId('payment-certificate-paper').waitFor({ state: 'visible' });
