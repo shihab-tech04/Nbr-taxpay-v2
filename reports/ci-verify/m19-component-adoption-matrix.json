@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-15T11:04:11.588Z",
-  "sourceDigest": "b6308b1de290fa2e6ffd49a7c190d271ca3115261a223e771d33d778c30168ea",
+  "generatedAt": "2026-12-15T11:47:17.410Z",
+  "sourceDigest": "3d5550e0b3cc020b5c0bac3e0655840a8873755c3aea88a111e2f1f70859c201",
   "m19Status": "PARTIAL_EXTERNAL_CATALOGUE_PENDING",
   "uc01To125Reconciliation": {
     "status": "EXTERNAL_ARCHIVE_ABSENT",

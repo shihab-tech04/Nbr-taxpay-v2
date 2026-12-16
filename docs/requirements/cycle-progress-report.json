@@ -1,6 +1,6 @@
 {
   "schemaVersion": "3.2.0",
-  "generatedAt": "2026-12-15T11:04:12.700Z",
+  "generatedAt": "2026-12-15T11:47:18.421Z",
   "mode": "STATIC_REGISTRATION_CHECK",
   "cycleGateStatus": "UNVERIFIED_STATIC_ONLY",
   "executedProofPresent": false,
@@ -17,8 +17,8 @@
     "baselineSha": "ef11268096b522700f6b161fd0fb106f15db07c3",
     "baselineSourceDigest": "73c44849333479a21456140c0582931cf571e9476499cdba3967d8d4a24faa70",
     "historicalBVerificationStatus": "UNVERIFIED_EXTERNAL_ARTIFACT",
-    "candidateSourceDigest": "b6308b1de290fa2e6ffd49a7c190d271ca3115261a223e771d33d778c30168ea",
-    "expectedSourceDigest": "b6308b1de290fa2e6ffd49a7c190d271ca3115261a223e771d33d778c30168ea",
+    "candidateSourceDigest": "3d5550e0b3cc020b5c0bac3e0655840a8873755c3aea88a111e2f1f70859c201",
+    "expectedSourceDigest": "3d5550e0b3cc020b5c0bac3e0655840a8873755c3aea88a111e2f1f70859c201",
     "digestMatches": true,
     "candidateSourceSha": null,
     "ciRunId": null
