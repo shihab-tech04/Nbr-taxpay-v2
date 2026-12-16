@@ -37,7 +37,7 @@ export function HomeHeader({
         inert={compact}
         data-home2-view="chrome"
         data-testid="unified-top-nav"
-        className={`home2-v2-type sticky top-0 z-30 border-b border-[#dfe5ee] bg-white/95 text-[#0f1d34] backdrop-blur-xl transition-transform duration-200 ${
+        className={`home2-v2-type sticky top-0 z-30 border-b border-[#dfe5ee] bg-white text-[#0f1d34] transition-transform duration-200 ${
           compact ? 'public-mobile-header--hidden' : ''
         }`}
       >
@@ -87,7 +87,7 @@ export function HomeHeader({
       role="banner"
       data-home2-view="chrome"
       data-testid="unified-top-nav"
-      className="home2-v2-type sticky top-0 z-30 border-b border-[#dfe5ee] bg-white/95 text-[#0f1d34] backdrop-blur-xl"
+      className="home2-v2-type sticky top-0 z-30 border-b border-[#dfe5ee] bg-white text-[#0f1d34]"
     >
       <div className="mx-auto grid h-16 w-full max-w-[1240px] grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-6 xl:px-8">
         <CitizenDualBrandLockup variant="home-desktop" size="lg" isBn={isBn} onNavigateHome={() => onAction('home')} />

@@ -105,10 +105,18 @@ export const DashboardPaymentBreakdownDetails: React.FC<DashboardPaymentBreakdow
 
       <section data-testid="dashboard-role-breakdown" aria-labelledby="dashboard-role-breakdown-title" className="taxpay-surface-subtle p-4 sm:p-5 flex flex-col justify-between gap-4 min-w-0">
         <div className="space-y-4">
-          <div>
+          <div className="space-y-1">
             <h3 id="dashboard-role-breakdown-title" className="taxpay-type-h4 text-citizen-text">
               {isBn ? 'পেমেন্ট সম্পর্ক' : 'Payment relationships'}
             </h3>
+            <p className="text-sm text-citizen-muted m-0" role="status" data-testid="dashboard-selected-service">
+              {activeService === 'all'
+                ? (isBn ? 'সব ধরনের পেমেন্ট' : 'All payment services')
+                : (() => {
+                    const matched = allProjection.byService.find((item) => item.key === activeService);
+                    return matched ? (isBn ? matched.labelBn : matched.labelEn) : activeService;
+                  })()}
+            </p>
           </div>
 
           {hasData ? (

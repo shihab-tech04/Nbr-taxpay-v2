@@ -78,15 +78,33 @@ export const CorrectionDetailDialog: React.FC<CorrectionDetailDialogProps> = ({ 
                 {isBn ? 'জমা দেওয়ার তারিখ' : 'Submitted on'}
               </span>
               <p className="font-mono text-[15px] font-medium text-citizen-text m-0">{correction.createdAt}</p>
-              <p className="font-mono text-sm text-citizen-muted m-0 break-all">
-                {correction.ticketNumber || correction.id} · {correction.challanNumber}
-              </p>
             </div>
             <div className="flex shrink-0 flex-col items-start gap-1.5 sm:items-end">
               <span className="text-sm font-medium text-citizen-muted">{t('status')}</span>
               <PaymentStatusBadge status={canonicalStatus} language={lang} testId="correction-detail-status-badge" />
             </div>
           </div>
+
+          {(correction.ticketNumber || correction.id || correction.challanNumber) && (
+            <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+              {(correction.ticketNumber || correction.id) && (
+                <div className="min-w-0">
+                  <dt className="text-citizen-muted">{isBn ? 'কেস রেফারেন্স' : 'Case reference'}</dt>
+                  <dd className="font-mono break-all text-citizen-text m-0" dir="ltr">
+                    {correction.ticketNumber || correction.id}
+                  </dd>
+                </div>
+              )}
+              {correction.challanNumber && (
+                <div className="min-w-0">
+                  <dt className="text-citizen-muted">{isBn ? 'মূল পেমেন্টের রেফারেন্স' : 'Original payment reference'}</dt>
+                  <dd className="font-mono break-all text-citizen-text m-0" dir="ltr">
+                    {correction.challanNumber}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          )}
 
           <section className="space-y-2.5" aria-label={isBn ? 'প্রস্তাবিত পরিবর্তন' : 'Requested changes'}>
             <h3 className="text-base font-bold text-citizen-text m-0">

@@ -4101,18 +4101,34 @@ test('Rev48 B16: Original CMS authority separation enforces eyqhoavnitkrajvyqvxn
   await assert.rejects(
     () =>
       fetchPublishedBanners({
-        fetchImpl: guardFetch,
-        config: { url: BUSINESS_BACKEND_URL, publishableKey: 'sb_publishable_test' },
+        fetcher: guardFetch,
+        config: { supabaseUrl: BUSINESS_BACKEND_URL, supabasePublishableKey: 'sb_publishable_test' },
       }),
     /not configured/i
   );
   assert.equal(fetchCalled, false);
 
   const blockedLogo = await fetchPublishedBrandLogos({
-    fetchImpl: guardFetch,
-    config: { url: BUSINESS_BACKEND_URL, publishableKey: 'sb_publishable_test' },
+    fetcher: guardFetch,
+    config: { supabaseUrl: BUSINESS_BACKEND_URL, supabasePublishableKey: 'sb_publishable_test' },
   });
   assert.equal(blockedLogo.source, 'fallback');
+  assert.equal(fetchCalled, false);
+
+  // Secret/service-role keys are also rejected when supplied via BannerEnvConfig
+  await assert.rejects(
+    () =>
+      fetchPublishedBanners({
+        fetcher: guardFetch,
+        config: { supabaseUrl: ORIGINAL_CMS_URL, supabasePublishableKey: 'sb_secret_never_allowed' },
+      }),
+    /not configured/i
+  );
+  const blockedSecretLogo = await fetchPublishedBrandLogos({
+    fetcher: guardFetch,
+    config: { supabaseUrl: ORIGINAL_CMS_URL, supabasePublishableKey: 'sb_secret_never_allowed' },
+  });
+  assert.equal(blockedSecretLogo.source, 'fallback');
   assert.equal(fetchCalled, false);
 
   assert.equal(
@@ -4175,3 +4191,90 @@ test('Rev48 B01/B02/B03: Home2 mobile 2-col Bento grid, 5-link footer, compact 4
   assert.equal(canonicalPaymentStatusLabel('REQUESTED_FOR_CORRECTION', 'en'), 'Requested for correction');
   assert.equal(canonicalPaymentStatusLabel('REQUESTED_FOR_CORRECTION', 'bn'), 'সংশোধনের আবেদন');
 });
+
+test('Rev49 R49-03: Solid HomeHeader, CorrectionDetailDialog references, Dashboard selected service readout, and recipient_event_id linkage', async () => {
+  const { MemoryRouter } = await import('react-router-dom');
+  const { HomeHeader } = await import('./components/HomeHeader');
+  const { CorrectionDetailDialog } = await import('../corrections/components/CorrectionDetailDialog');
+  const { DashboardPaymentBreakdownDetails } = await import('../dashboard/components/DashboardPaymentBreakdownDetails');
+  const { matchLinkedCasesForTransaction } = await import('../../shared/paymentStatusLifecycle');
+  const { AppProvider } = await import('../../shared/AppContext');
+
+  const desktopHeaderHtml = renderHomeWithTheme(
+    <HomeHeader c={homeCopy.en} variant="desktop" signedIn={false} onToggleLang={() => {}} onAction={() => {}} />
+  );
+  assert.match(desktopHeaderHtml, /\bbg-white\b/);
+  assert.doesNotMatch(desktopHeaderHtml, /backdrop-blur-xl/);
+
+  const mobileHeaderHtml = renderHomeWithTheme(
+    <HomeHeader c={homeCopy.en} variant="mobile" signedIn={false} onToggleLang={() => {}} onAction={() => {}} />
+  );
+  assert.match(mobileHeaderHtml, /\bbg-white\b/);
+  assert.doesNotMatch(mobileHeaderHtml, /backdrop-blur-xl/);
+
+  const correctionHtml = renderHomeWithTheme(
+    <CorrectionDetailDialog
+      disablePortal
+      onClose={() => {}}
+      correction={{
+        id: 'corr-r49-1',
+        ticketNumber: 'CRN-2026-4901',
+        transactionId: 'tx-r49-1',
+        challanNumber: '2526-000123456',
+        reason: 'Assessment Year Correction',
+        description: 'Update assessment year',
+        status: 'Submitted',
+        createdAt: '2026-12-16 10:00',
+        currentAssessmentYear: '2025-2026',
+        proposedAssessmentYear: '2026-2027',
+      }}
+    />
+  );
+  assert.match(correctionHtml, /Case reference/);
+  assert.match(correctionHtml, /CRN-2026-4901/);
+  assert.match(correctionHtml, /Original payment reference/);
+  assert.match(correctionHtml, /2526-000123456/);
+
+  const breakdownHtml = renderHomeWithTheme(
+    <AppProvider>
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <DashboardPaymentBreakdownDetails
+          selectedYear="2025-2026"
+          activeService="all"
+          onToggleService={() => {}}
+          onClearService={() => {}}
+          allProjection={{
+            totalMinor: 500000,
+            totalAmount: 5000,
+            selfMinor: 500000,
+            forOthersMinor: 0,
+            unknownRecipientMinor: 0,
+            paymentCount: 1,
+            omittedRecords: 0,
+            byService: [
+              { key: 'income_tax', labelEn: 'Income Tax', labelBn: 'আয়কর', amountMinor: 500000, amount: 5000, sharePercent: 100, paymentCount: 1 },
+            ],
+            byTag: [],
+            byBeneficiary: [],
+            unclassified: {
+              recipientKnownMinor: 500000,
+              recipientMissingMinor: 0,
+              untaggedRecipientCount: 0,
+              missingRecipientPaymentCount: 0,
+            },
+          }}
+        />
+      </MemoryRouter>
+    </AppProvider>
+  );
+  assert.match(breakdownHtml, /data-testid="dashboard-selected-service"/);
+  assert.match(breakdownHtml, /All payment services/);
+
+  const matched = matchLinkedCasesForTransaction(
+    [{ id: 'case-ev-1', recipient_event_id: 'RECV-EVT-49', reviewState: 'SUBMITTED', caseKind: 'UNSOLICITED_PAYMENT_REPORT' }],
+    { eventId: 'RECV-EVT-49' }
+  );
+  assert.equal(matched.length, 1);
+  assert.equal(matched[0].id, 'case-ev-1');
+});
+

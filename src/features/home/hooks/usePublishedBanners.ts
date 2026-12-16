@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { readPublicBackendConfig } from '../../../config/publicBackend';
+import { readPublicCmsConfig } from '../../../config/publicBackend';
 import { buildPublishedBackupSlides } from '../model/home.slides';
 import type { BannerCmsConnectionState, BannerLoadStatus, BannerSlide } from '../model/home.types';
 import { fetchPublishedBanners, isBannerCmsConfigured, type BannerEnvConfig } from '../services/bannerService';
@@ -42,7 +42,7 @@ function notifyBannerConsumers(next: PublishedBannerSnapshot): void {
 
 function buildDefaultBannerSnapshot(config?: BannerEnvConfig): PublishedBannerSnapshot {
   return {
-    slides: buildPublishedBackupSlides(readPublicBackendConfig().baseUrl),
+    slides: buildPublishedBackupSlides(readPublicCmsConfig().baseUrl),
     bannerStatus: 'ready',
     cmsState: isBannerCmsConfigured(config) ? 'loading' : 'unconfigured',
     isLiveCmsConnected: false,
@@ -81,7 +81,7 @@ export function registerBannerConsumerForTest(listener: (next: PublishedBannerSn
 
 export async function readPublishedBannersSnapshot(options?: BannerReadOptions): Promise<PublishedBannerSnapshot> {
   const explicit = options?.explicit === true;
-  const baseUrl = options?.config?.baseUrl ?? readPublicBackendConfig().baseUrl;
+  const baseUrl = options?.config?.baseUrl ?? readPublicCmsConfig().baseUrl;
   const backupSlides = buildPublishedBackupSlides(baseUrl);
   if (!isBannerCmsConfigured(options?.config)) {
     const unconfigured: PublishedBannerSnapshot = {

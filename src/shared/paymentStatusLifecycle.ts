@@ -53,6 +53,10 @@ export interface LifecycleCaseLike {
   transactionRef?: string | null;
   challanNumber?: string | null;
   originalTransactionRef?: string | null;
+  eventId?: string | null;
+  event_id?: string | null;
+  recipientEventId?: string | null;
+  recipient_event_id?: string | null;
   ticketNumber?: string | null;
   caseKind?: string | null;
   reviewState?: string | null;
@@ -93,15 +97,18 @@ export function resolvePaymentLifecycleStatus(cases: readonly LifecycleCaseLike[
 
 export function matchLinkedCasesForTransaction<T extends LifecycleCaseLike>(
   cases: readonly T[],
-  target: { paymentId?: string | null; reference?: string | null }
+  target: { paymentId?: string | null; reference?: string | null; eventId?: string | null }
 ): T[] {
   const payId = String(target.paymentId ?? '').trim().toLowerCase();
   const ref = String(target.reference ?? '').trim().toLowerCase();
+  const evId = String(target.eventId ?? '').trim().toLowerCase();
   return cases.filter((item) => {
     const itemPayId = String(item.transactionId ?? '').trim().toLowerCase();
     const itemRef = String(item.transactionRef ?? item.originalTransactionRef ?? item.challanNumber ?? '').trim().toLowerCase();
+    const itemEventId = String(item.eventId ?? item.event_id ?? item.recipientEventId ?? item.recipient_event_id ?? '').trim().toLowerCase();
     if (payId && itemPayId && itemPayId === payId) return true;
     if (ref && itemRef && itemRef === ref) return true;
+    if (evId && itemEventId && itemEventId === evId) return true;
     if (payId && itemRef && itemRef === payId) return true;
     if (ref && itemPayId && itemPayId === ref) return true;
     return false;
