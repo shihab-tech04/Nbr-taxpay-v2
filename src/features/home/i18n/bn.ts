@@ -27,6 +27,8 @@ export const bn: HomeCopy = {
     controlsLabel: 'ব্যানার পরিবর্তন করুন',
     prev: 'আগের স্লাইড',
     next: 'পরের স্লাইড',
+    pauseLabel: 'স্বয়ংক্রিয় ব্যানার থামান',
+    resumeLabel: 'স্বয়ংক্রিয় ব্যানার চালু করুন',
     goTo: (n: number) => `স্লাইড ${n}`,
     slideAnnouncement: (index: number, total: number, heading: string) =>
       `ব্যানার ${index + 1} / ${total}: ${heading}`,

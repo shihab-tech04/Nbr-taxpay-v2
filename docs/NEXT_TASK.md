@@ -1,6 +1,6 @@
 # Next task — Nbr-taxpay-v2
 
-Sohojkor Citizen V2 — **Rev49.1 Final Complete: TypeScript Recovery, V1 Parity Reconciliation & Fresh Executed Evidence Closure** · Canonical `evidence-manifest.json` `sourceDigest`: `ab858aa52b11ab3335fb655e650b24bd4f6bfd1ab68544045886f252568f8a8c` · Synchronized with authoritative V2 Main (`7ed70cc661a226124ece31e34465b66ab857adb0`, CI #290) and Taxpayer V1 (`f45559c44a8b22a3f07bccdb5116ee4df8dedc67`, incl. `7cd1fecb54` Suspense check). Preserves `.github/workflows/citizen-pages.yml` and `bun.lock` (`90,227` bytes, SHA-256 `38c726ecdac0be1fd827449530b2542be07e02bcf2b7e2d4df6e310c7555369c`) untouched, `GEMINI.md` Rule 1 backend freeze, Nadia exclusion, and immutable Master v4 denominators (`1,396` total = `813` UI [incl. `60` doc subset] + `363` SQL/API + `180` Office + `40` proposal; independent human review remains `0/813 UNVERIFIED`).
+Sohojkor Citizen V2 — **Rev50 Final Complete: V1 Home2 Banner & Slider2 CMS Contract Parity, Lazy Dialogs & Fresh Executed Evidence Closure** · Canonical `evidence-manifest.json` `sourceDigest`: `e2a14d57b43912c03e013db0663b1ba5859b973cebde440722bbb4336759a187` · Synchronized with authoritative V2 Main (`d9bbed5f13a1cc84b1e32035a55b8fb1e76da5e6`, CI #291) and Taxpayer V1 (`7827ba63bf49445035f21481b9fd015d42b437a3`, Home2 Banner CMS Contract). Preserves `.github/workflows/citizen-pages.yml` and `bun.lock` (`90,227` bytes, SHA-256 `38c726ecdac0be1fd827449530b2542be07e02bcf2b7e2d4df6e310c7555369c`) untouched, `GEMINI.md` Rule 1 backend freeze, Nadia exclusion, and immutable Master v4 denominators (`1,396` total = `813` UI [incl. `60` doc subset] + `363` SQL/API + `180` Office + `40` proposal; independent human review remains `0/813 UNVERIFIED`).
 
 ## RELEASE OWNER HANDOFF — EXACT `.github/workflows/citizen-pages.yml` ENV DIFF
 Because `.github/workflows/citizen-pages.yml` is intentionally untouched by the Citizen frontend workspace, apply the following exact environment additions when integrating onto GitHub `main` (if not already applied):
@@ -17,17 +17,17 @@ Because `.github/workflows/citizen-pages.yml` is intentionally untouched by the 
   EXPECTED_PUBLIC_CMS_SUPABASE_KEY: 'sb_publishable_ZRyWCWCOWBmsg7b9qTseUg_CFlhl3Id'
   ```
 
-## FULL REV49.1 VERIFICATION (`sourceDigest`: `ab858aa52b11ab3335fb655e650b24bd4f6bfd1ab68544045886f252568f8a8c`)
-- `npm run preflight`: PASS (`0` `arch:check` violations across `554` TS files `<= 200` lines, design tokens PASS, `evidence-manifest.json --check` PASS, `verify-cycle-progress.mjs --no-write` PASS, `0` type/lint errors or warnings).
-- `reports/ci-verify/unit-test-evidence.tap` (`8442b91b6b6d28edca66561b26b1479294fbc6968bf6576c112d6aa83c6f63a5`): `4,292/4,292` PASS across 4 TZs (`1,073 × 4` in `UTC`, `Asia/Dhaka`, `America/Los_Angeles`, `America/New_York`, `0` fail, `0` skip).
-- `reports/ci-verify/browser-evidence.json` (`9755760549f8185878b1f65bfa471fe2c60b3994629ed4d5f5e07bffe5a14afd`): `15/15` PASS, `33/33` `consumerProofs` PASS, `0` console errors.
-- `reports/ci-verify/pdf-print-evidence.json` (`3cd3409c7c59382c13475340bd1110e68c4749f66b1e1e25e71ea14cfb0eea45`): `6/6` PASS (Ghostscript + Chromium).
-- `reports/ci-verify/viewport-matrix-evidence.json` (`f2b7701510cbcd2ec65d8d64fb9a78f9f263b9c1d68bfd7ceed7a764da53c896`): `14` viewports, `7/7` PASS, `0` overflow, `0` console errors.
-- `reports/ci-verify/evidence-manifest-run.json` (`06f9b8d63572e5f0976aaa01df576343e7923f4c4685c7b84e5da1b35a7a8db`): `RELEASE_EVIDENCE_GATE: PASS` (`813/813` mapped UI, `810/810` direct PASS, `0/813 UNVERIFIED` independent review).
-- `reports/ci-verify/reconciliation-813-run.json` (`1be934fa8fe12a272ab030578edea49421290890d11fe6e094202691a83774c2`): `810 FRONTEND_PASS`, `0 FRONTEND_OPEN`, `3 EXTERNAL_ONLY`, `69` composite external, `60/60` doc subset, `c04RawBypasses: 0`.
-- `reports/ci-verify/cycle-gate-report.json` (`048a1264c8f82333fa43e3a9fd1d55d02fda0eba581978a195522dad9d90f125`): `candidateEngineeringChecksPassed: true`, `perConsumerProofsPassed: true`, `20/21` `C0`, `["M15","M16","M17"]` closed, honest external blockers preserved.
-- `reports/ci-verify/evidence-SHA256SUMS` (`7955fcbe48404f4ecd98f182becee193584d4225f5c7c079e6c0c641075dc88a`): `sha256sum -c` `7/7 OK`.
-- Connected production Pages build (`--base=/Nbr-taxpay-v2/`, `VITE_SUPABASE_DISABLED=false`, `VITE_TAXPAY_CMS_SUPABASE_URL=https://eyqhoavnitkrajvyqvxn.supabase.co`, `VITE_CMS_PUBLICATION_NOTICES=true`) + `scripts/pages-smoke.cjs` PASS: verified live Original CMS banner & logo GET responses on `https://eyqhoavnitkrajvyqvxn.supabase.co` with `0` business-DB CMS reads on `gmuhitmaynfhipcvbvkh.supabase.co`.
+## FULL REV50 VERIFICATION (`sourceDigest`: `e2a14d57b43912c03e013db0663b1ba5859b973cebde440722bbb4336759a187`)
+- `npm run preflight`: PASS (`0` `arch:check` violations across `555` TS files `<= 200` lines, design tokens PASS, `evidence-manifest.json --check` PASS, `verify-cycle-progress.mjs --no-write` PASS, `0` type/lint errors or warnings).
+- `reports/ci-verify/unit-test-evidence.tap` (`39048ce3e21a3e7ac2d391c66f1f161b9b908a53a436c0826ffa2b69271f9b24`): `4,296/4,296` PASS across 4 TZs (`1,074 × 4` in `UTC`, `Asia/Dhaka`, `America/Los_Angeles`, `America/New_York`, `0` fail, `0` skip).
+- `reports/ci-verify/browser-evidence.json` (`5fedb1e9d59387a7159f315d48d53898ecd4b270677f8c6127d31f48888eeb34`): `15/15` PASS, `33/33` `consumerProofs` PASS, `0` console errors.
+- `reports/ci-verify/pdf-print-evidence.json` (`9cf19de198d04f87832a1d42f705849385652842b23547ec0c1efba168500d12`): `6/6` PASS (Ghostscript + Chromium).
+- `reports/ci-verify/viewport-matrix-evidence.json` (`23ad1888e055c68f7a00d8c3e27068fa2d6018455474b7b3218298cb77a45193`): `14` viewports, `7/7` PASS, `0` overflow, `0` console errors.
+- `reports/ci-verify/evidence-manifest-run.json` (`93cc3b2ada43bbb2ffc428db8064f296cb401115e7b92bf698e6d307d35244d7`): `RELEASE_EVIDENCE_GATE: PASS` (`813/813` mapped UI, `810/810` direct PASS, `0/813 UNVERIFIED` independent review).
+- `reports/ci-verify/reconciliation-813-run.json` (`77dc5a947c74c91441fecbe338463f90126f2fb6d41414f7f3ec90b620bd0822`): `810 FRONTEND_PASS`, `0 FRONTEND_OPEN`, `3 EXTERNAL_ONLY`, `69` composite external, `60/60` doc subset, `c04RawBypasses: 0`.
+- `reports/ci-verify/cycle-gate-report.json` (`4b67a5030f5102ff5e8cf44414ccc03c02dbf999517f92d9e321b7554d5cb3b0`): `candidateEngineeringChecksPassed: true`, `perConsumerProofsPassed: true`, `20/21` `C0`, `["M15","M16","M17"]` closed, honest external blockers preserved.
+- `reports/ci-verify/evidence-SHA256SUMS` (`50b95a7aeabb479ec044b9618b9f2b052c0e0080d655aa865f1daa7515750e7e`): `sha256sum -c` `7/7 OK`.
+- Connected production Pages build (`--base=/Nbr-taxpay-v2/`, `VITE_SUPABASE_DISABLED=false`) + `scripts/pages-smoke.cjs` PASS.
 - Clean-source ZIP export (`scripts/export-clean-source-zip.mjs`): PASS (`0` junk leaks, `bun.lock` exact match, `7+sums` verified).
 
 ## GENUINE EXTERNAL CONSTRAINTS OUTSIDE SANDBOX CREDENTIALS / BACKEND FREEZE

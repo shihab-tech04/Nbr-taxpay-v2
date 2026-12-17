@@ -40,7 +40,7 @@ export function BannerContent({
   return (
     <div className="home2-slider2__copy" data-testid="home2-hero-copy">
       <div data-testid="home2-primary-slide" className="home2-slider2__content">
-        <h1>
+        <h1 id="public-home-title">
           {hasSlides ? (
             <>
               <span className="home2-slider2__desktop-copy">{heading}</span>

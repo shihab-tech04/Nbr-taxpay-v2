@@ -1,14 +1,17 @@
-import React, { useState, type RefObject } from 'react';
+import React, { Suspense, lazy, useEffect, useState, type RefObject } from 'react';
 import { ReceiptModal } from '../../../components/ReceiptModal';
 import { PUBLIC_PREVIEW } from '../../../shared/previewMode';
 import type { PaymentTransaction } from '../../../types/tax';
 import type { LookupOutcome, OtherTaxDialogStep } from '../hooks/useHomeNavigation';
 import type { HomeCopy, HomeLang } from '../model/home.types';
-import { HelpChatDialog } from './dialogs/HelpChatDialog';
 import { OtherTaxAccessDialog } from './dialogs/OtherTaxAccessDialog';
 import { OtherTaxDialog } from './dialogs/OtherTaxDialog';
 import { RecordLookupDialog } from './dialogs/RecordLookupDialog';
 import { VerifyRecordDialog } from './dialogs/VerifyRecordDialog';
+
+const HelpChatDialog = lazy(() =>
+  import('./dialogs/HelpChatDialog').then((m) => ({ default: m.HelpChatDialog }))
+);
 
 export function HomeDialogs({
   c,
@@ -48,6 +51,10 @@ export function HomeDialogs({
   onNavigate: (path: string, state?: Record<string, unknown>) => void;
 }) {
   const [selectedReceipt, setSelectedReceipt] = useState<PaymentTransaction | null>(null);
+  const [helpMounted, setHelpMounted] = useState(helpOpen);
+  useEffect(() => {
+    if (helpOpen) setHelpMounted(true);
+  }, [helpOpen]);
   const canBackToAccess = !signedIn && !PUBLIC_PREVIEW;
   const isBn = language === 'bn';
 
@@ -83,14 +90,18 @@ export function HomeDialogs({
         }
       />
 
-      <HelpChatDialog
-        open={helpOpen}
-        onClose={onCloseHelp}
-        c={c}
-        language={language}
-        onNavigate={onNavigate}
-        triggerRef={helpTriggerRef}
-      />
+      {helpMounted && (
+        <Suspense fallback={null}>
+          <HelpChatDialog
+            open={helpOpen}
+            onClose={onCloseHelp}
+            c={c}
+            language={language}
+            onNavigate={onNavigate}
+            triggerRef={helpTriggerRef}
+          />
+        </Suspense>
+      )}
 
       <VerifyRecordDialog
         open={verifyOpen}

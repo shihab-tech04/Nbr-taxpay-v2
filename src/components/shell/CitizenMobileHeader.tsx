@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Bell, Globe2, Menu } from 'lucide-react';
 import { AppButton, AppIconButton } from '../../design-system/buttons';
@@ -6,7 +6,10 @@ import { usePreferences } from '../../shared/PreferencesContext';
 import { useDomainState } from '../../shared/DomainStateContext';
 import { CitizenSohojkorLogo } from './CitizenBrandPrimitives';
 import { isMobileDockSlotActive } from './citizenNavConfig';
-import { CitizenMenuDialog } from './CitizenMenuDialog';
+
+const CitizenMenuDialog = lazy(() =>
+  import('./CitizenMenuDialog').then((m) => ({ default: m.CitizenMenuDialog }))
+);
 
 const MOBILE_NAV_ICON_SIZE = 20;
 const MOBILE_NAV_ICON_STROKE = 2;
@@ -28,13 +31,18 @@ export const CitizenMobileHeader: React.FC<CitizenMobileHeaderProps> = ({
   const { unreadNotificationCount } = useDomainState();
   const location = useLocation();
   const navigate = useNavigate();
-  const [internalOpen, setInternalOpen] = React.useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
   const resolvedOpen = menuOpen ?? internalOpen;
   const setMenuOpen = onMenuOpenChange ?? setInternalOpen;
+  const [menuMounted, setMenuMounted] = useState(resolvedOpen);
   const bn = language === 'bn';
   const moreActive = isTaxpayer && isMobileDockSlotActive('more', location.pathname, location.search);
   const notifActive = location.pathname === '/notifications';
   const hiddenByCompact = isTaxpayer && compact;
+
+  useEffect(() => {
+    if (resolvedOpen) setMenuMounted(true);
+  }, [resolvedOpen]);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -117,7 +125,11 @@ export const CitizenMobileHeader: React.FC<CitizenMobileHeaderProps> = ({
         </div>
       </header>
 
-      <CitizenMenuDialog open={resolvedOpen} onClose={() => setMenuOpen(false)} isTaxpayer={isTaxpayer} />
+      {menuMounted && (
+        <Suspense fallback={null}>
+          <CitizenMenuDialog open={resolvedOpen} onClose={() => setMenuOpen(false)} isTaxpayer={isTaxpayer} />
+        </Suspense>
+      )}
     </>
   );
 };

@@ -4278,3 +4278,99 @@ test('Rev49 R49-03: Solid HomeHeader, CorrectionDetailDialog references, Dashboa
   assert.equal(matched[0].id, 'case-ev-1');
 });
 
+test('Rev50 R50-01/02/03/04: Latest V1 Home2 banner contract, edge prev/next/pause controls without dots, single mobile gradient, and lazy menu/help dialogs', async () => {
+  const fs = await import('node:fs');
+  const { Slider2 } = await import('./components/Slider2');
+  const { BannerControls } = await import('./components/BannerControls');
+  const { HomeDialogs } = await import('./components/HomeDialogs');
+  const { AppProvider } = await import('../../shared/AppContext');
+  const slides = buildPublishedBackupSlides('/');
+
+  for (const lang of ['en', 'bn'] as const) {
+    const html = renderHomeWithTheme(
+      React.createElement(Slider2, { language: lang, c: homeCopy[lang], paused: false, onAction: () => {} })
+    );
+    assert.doesNotMatch(html, /home2-slider2__dot/);
+    assert.match(html, /data-has-controls="true"/);
+    assert.match(html, /data-controls-visible="false"/);
+    assert.match(html, /data-user-paused="false"/);
+    assert.match(html, /data-banner-kind="intro"/);
+    assert.match(html, /data-banner-service="intro"/);
+    assert.match(html, /data-banner-kind="service"/);
+    assert.match(html, /data-fixed-left="true"/);
+    assert.match(html, /data-has-mobile-image="false"/);
+    assert.match(html, /data-banner-palette="image"/);
+    assert.match(html, /id="public-home-title"/);
+    assert.match(html, /home2-slider2__arrow--prev/);
+    assert.match(html, /home2-slider2__arrow--next/);
+    assert.match(html, /data-testid="home2-slider-pause"/);
+    assert.match(html, /home2-slider2__control-surface/);
+    assert.match(html, /aria-pressed="false"/);
+  }
+
+  const singleHtml = renderHomeWithTheme(
+    React.createElement(BannerControls, {
+      slides: [slides[0]],
+      c: homeCopy.en,
+      userPaused: false,
+      onPrev: () => {},
+      onNext: () => {},
+      onTogglePause: () => {},
+    })
+  );
+  assert.equal(singleHtml, '');
+
+  const pausedControlsHtml = renderHomeWithTheme(
+    React.createElement(BannerControls, {
+      slides,
+      c: homeCopy.en,
+      userPaused: true,
+      onPrev: () => {},
+      onNext: () => {},
+      onTogglePause: () => {},
+    })
+  );
+  assert.match(pausedControlsHtml, /aria-pressed="true"/);
+  assert.match(pausedControlsHtml, /Resume banner rotation/);
+
+  const css = fs.readFileSync('src/features/home/slider2.css', 'utf8');
+  assert.doesNotMatch(css, /home2-slider2__dot/);
+  assert.match(css, /clamp\(276px,\s*calc\(204px \+ 22\.5vw\),\s*308px\)/);
+  assert.match(css, /inset:\s*22% 0 0 0;\s*width:\s*100%;\s*height:\s*78%;\s*-webkit-mask-image:\s*none;\s*mask-image:\s*none;/);
+  assert.match(css, /data-has-mobile-image='false'\]\s*img\s*\{[^}]*object-position:\s*84% bottom/s);
+  assert.match(css, /\.home2-slider2__control-surface/);
+
+  const dialogsSrc = fs.readFileSync('src/features/home/components/HomeDialogs.tsx', 'utf8');
+  const mobileLayoutSrc = fs.readFileSync('src/features/home/components/HomeMobileLayout.tsx', 'utf8');
+  const mobileHeaderSrc = fs.readFileSync('src/components/shell/CitizenMobileHeader.tsx', 'utf8');
+  assert.match(dialogsSrc, /lazy\(\(\)\s*=>\s*import\('\.\/dialogs\/HelpChatDialog'\)/);
+  assert.match(mobileLayoutSrc, /lazy\(\(\)\s*=>[\s\S]*CitizenMenuDialog/);
+  assert.match(mobileHeaderSrc, /lazy\(\(\)\s*=>[\s\S]*CitizenMenuDialog/);
+
+  const closedDialogsHtml = renderHomeWithTheme(
+    React.createElement(
+      AppProvider,
+      null,
+      React.createElement(HomeDialogs, {
+        c: homeCopy.en,
+        language: 'en',
+        signedIn: false,
+        otherTaxStep: null,
+        onCloseOtherTax: () => {},
+        onWalkInOtherTax: () => {},
+        onAuthenticatedOtherTax: () => {},
+        onBackToOtherTaxAccess: () => {},
+        helpOpen: false,
+        onCloseHelp: () => {},
+        verifyOpen: false,
+        onCloseVerify: () => {},
+        lookupOutcome: null,
+        onCloseLookup: () => {},
+        onNavigate: () => {},
+      })
+    )
+  );
+  assert.doesNotMatch(closedDialogsHtml, /public-help-panel/);
+});
+
+

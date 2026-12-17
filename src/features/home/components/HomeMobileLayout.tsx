@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import type { HomeViewProps } from '../model/home.types';
 import { HomeTile } from './HomeBrand';
 import { HomeHeader } from './HomeHeader';
@@ -10,7 +10,12 @@ import { HomeFooter } from './HomeFooter';
 import { MobileQuickLinks } from './HomeMobileQuickLinks';
 import { HomeMobileNavigation } from './HomeMobileNavigation';
 import { usePublicMobileNavCompact } from '../../../components/shell/usePublicMobileNavCompact';
-import { CitizenMenuDialog } from '../../../components/shell/CitizenMenuDialog';
+
+const CitizenMenuDialog = lazy(() =>
+  import('../../../components/shell/CitizenMenuDialog').then((m) => ({
+    default: m.CitizenMenuDialog,
+  }))
+);
 
 export function HomeMobileLayout({
   c,
@@ -118,16 +123,18 @@ export function HomeMobileLayout({
         />
 
         {signedIn && !isBackgroundBackdrop && menuOpen && (
-          <CitizenMenuDialog
-            open
-            onClose={() => {
-              setMenuOpen(false);
-              requestAnimationFrame(() => {
-                document.querySelector<HTMLElement>('[data-mobile-dock-more="true"]')?.focus();
-              });
-            }}
-            isTaxpayer
-          />
+          <Suspense fallback={null}>
+            <CitizenMenuDialog
+              open
+              onClose={() => {
+                setMenuOpen(false);
+                requestAnimationFrame(() => {
+                  document.querySelector<HTMLElement>('[data-mobile-dock-more="true"]')?.focus();
+                });
+              }}
+              isTaxpayer
+            />
+          </Suspense>
         )}
       </div>
     </div>

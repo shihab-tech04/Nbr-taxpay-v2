@@ -1,6 +1,6 @@
 {
-  "schemaVersion": "rev49.1-parity-register-v1",
-  "generatedAt": "2026-12-16T17:55:00Z",
+  "schemaVersion": "rev50-parity-register-v1",
+  "generatedAt": "2026-12-16T22:53:00Z",
   "baselineControl": {
     "historicalV1ReferenceSha": "6ae9ac14b47d6010e5ba0edb8dbf4e88541660be",
     "historicalV1BaselineImmutable": true,
@@ -15,12 +15,12 @@
       "totalApplicableStories": 125,
       "coreJourneys": 25
     },
-    "priorV1MainReferenceSha": "faad16e8af05255a0a8efc3eb147a58028a934b9",
+    "priorV1MainReferenceSha": "f45559c44a8b22a3f07bccdb5116ee4df8dedc67",
     "intermediateV1MainSha": "7cd1fecb54f771ac8140f9fdf8238b35366cbc53",
-    "currentV1ReferenceSha": "f45559c44a8b22a3f07bccdb5116ee4df8dedc67",
+    "currentV1ReferenceSha": "7827ba63bf49445035f21481b9fd015d42b437a3",
     "v1SourceRepository": "https://github.com/shihab-tech04/nbr-taxpay",
-    "startingV2Sha": "7ed70cc661a226124ece31e34465b66ab857adb0",
-    "finalV2Sha": "7ed70cc661a226124ece31e34465b66ab857adb0 (verified via deterministic sourceDigest in docs/requirements/evidence-manifest.json)",
+    "startingV2Sha": "d9bbed5f13a1cc84b1e32035a55b8fb1e76da5e6",
+    "finalV2Sha": "d9bbed5f13a1cc84b1e32035a55b8fb1e76da5e6 (verified via deterministic sourceDigest e2a14d57b43912c03e013db0663b1ba5859b973cebde440722bbb4336759a187 in docs/requirements/evidence-manifest.json)",
     "finalSourceDigestSource": "docs/requirements/evidence-manifest.json",
     "approvedOverridesAndSecurityControls": [
       {
@@ -61,17 +61,17 @@
     },
     {
       "category": "components_and_sections",
-      "item": "Solid bg-white HomeHeader, Dashboard single-h1 overview & active-service scope readout, DashboardPaymentBreakdownDetails concise cards, grouped PaymentTimeline, CorrectionDetailDialog 3-column table & Case/Original payment references + recipient_event_id linkage, Taxpayer/Passenger grouped CertificateAllocations",
-      "v1Source": "nbr-taxpay (4d6bd5d5 / 01e6d8a7 / 2685d4ec69 / 7043693db0) HomeHeader, OverviewSection, PaymentTimeline, CorrectionDetailModal, CertificateModal",
-      "v2Implementation": "src/features/home/components/HomeHeader.tsx, src/features/dashboard/components/DashboardMetrics.tsx, src/features/dashboard/components/DashboardPaymentBreakdownDetails.tsx, src/components/payments/PaymentTimeline.tsx, src/features/corrections/components/CorrectionDetailDialog.tsx, src/shared/paymentStatusLifecycle.ts, src/shared/certificateTaxpayerGrouping.ts, src/components/certificates/CertificateAllocations.tsx",
-      "acceptanceTest": "beneficiaries.test.tsx, certificates.test.tsx, acceptanceDashboardNoticesCertificates.test.tsx",
+      "item": "Home2 Slider2 V1 CMS contract (dot-free edge Prev/Next/Pause controls, touch reveal, horizontal desktop/tablet vs vertical mobile cover artwork, 960-1100px side-by-side CTAs), solid bg-white HomeHeader, Dashboard single-h1 overview & active-service scope readout, DashboardPaymentBreakdownDetails concise cards, grouped PaymentTimeline, CorrectionDetailDialog 3-column table & Case/Original payment references + recipient_event_id linkage, Taxpayer/Passenger grouped CertificateAllocations",
+      "v1Source": "nbr-taxpay (4d6bd5d5 / 01e6d8a7 / 2685d4ec69 / 7043693db0 / 7827ba63bf) Home2 Slider2 CMS Contract, HomeHeader, OverviewSection, PaymentTimeline, CorrectionDetailModal, CertificateModal",
+      "v2Implementation": "src/features/home/components/Slider2.tsx, src/features/home/components/BannerControls.tsx, src/features/home/components/BannerContent.tsx, src/features/home/slider2.css, src/features/home/components/HomeHeader.tsx, src/features/dashboard/components/DashboardMetrics.tsx, src/features/dashboard/components/DashboardPaymentBreakdownDetails.tsx, src/components/payments/PaymentTimeline.tsx, src/features/corrections/components/CorrectionDetailDialog.tsx, src/shared/paymentStatusLifecycle.ts, src/shared/certificateTaxpayerGrouping.ts, src/components/certificates/CertificateAllocations.tsx",
+      "acceptanceTest": "home.test.tsx, beneficiaries.test.tsx, certificates.test.tsx, acceptanceDashboardNoticesCertificates.test.tsx, A10/B10 Chromium",
       "observedResult": "PARITY_VERIFIED"
     },
     {
       "category": "modals_and_bottom_sheets",
-      "item": "Unified AppDialog with responsiveBottomSheet, LoginView modal-over-backdrop, BeneficiaryTimelineDialog with Timeline/Table switcher, CorrectionDetailDialog, PaymentCertificateDialog, ReceiptModal",
-      "v1Source": "nbr-taxpay (4d6bd5d5 / 01e6d8a7) modal + mobile bottom sheet hierarchy",
-      "v2Implementation": "src/design-system/modals/AppDialog.tsx, src/features/account/LoginView.tsx, src/features/beneficiaries/components/BeneficiaryTimelineDialog.tsx, src/features/corrections/components/CorrectionDetailDialog.tsx, src/components/certificates/PaymentCertificateDialog.tsx",
+      "item": "Unified AppDialog with responsiveBottomSheet, lazy-loaded HelpChatDialog & CitizenMenuDialog, LoginView modal-over-backdrop, BeneficiaryTimelineDialog with Timeline/Table switcher, CorrectionDetailDialog, PaymentCertificateDialog, ReceiptModal",
+      "v1Source": "nbr-taxpay (4d6bd5d5 / 01e6d8a7 / 7827ba63bf) modal + mobile bottom sheet hierarchy",
+      "v2Implementation": "src/design-system/modals/AppDialog.tsx, src/features/home/components/HomeDialogs.tsx, src/components/shell/CitizenMobileHeader.tsx, src/features/account/LoginView.tsx, src/features/beneficiaries/components/BeneficiaryTimelineDialog.tsx, src/features/corrections/components/CorrectionDetailDialog.tsx, src/components/certificates/PaymentCertificateDialog.tsx",
       "acceptanceTest": "npm test & interactive Chromium modal verification",
       "observedResult": "PARITY_VERIFIED"
     },

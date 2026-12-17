@@ -1,12 +1,23 @@
 import React from 'react';
+import { isValidHexColor } from '../model/home.colors';
 import { FALLBACK_SLIDES } from '../model/home.slides';
-import type { HomeAction, HomeCopy, HomeLang } from '../model/home.types';
+import type { BannerSlide, HomeAction, HomeCopy, HomeLang } from '../model/home.types';
 import { slider2ThemeStyle } from '../services/bannerService';
 import { usePublishedBanners } from '../hooks/usePublishedBanners';
 import { useBannerCarousel } from '../hooks/useBannerCarousel';
 import { BannerArtwork } from './BannerArtwork';
 import { BannerContent } from './BannerContent';
 import { BannerControls } from './BannerControls';
+
+function hasSlidePalette(slide?: BannerSlide): boolean {
+  return Boolean(
+    slide &&
+      isValidHexColor(slide.backgroundColor) &&
+      isValidHexColor(slide.headingColor) &&
+      isValidHexColor(slide.bodyColor) &&
+      isValidHexColor(slide.outlineColor)
+  );
+}
 
 export function Slider2({
   language,
@@ -36,6 +47,8 @@ export function Slider2({
       data-testid="slider2"
       data-cms-state={cmsState}
       data-cms-live={isLiveCmsConnected}
+      data-has-controls={carousel.hasControls ? 'true' : 'false'}
+      data-controls-visible={carousel.controlsVisible ? 'true' : 'false'}
       ref={carousel.containerRef}
       onPointerEnter={carousel.onPointerEnter}
       onPointerLeave={carousel.onPointerLeave}
@@ -52,11 +65,13 @@ export function Slider2({
         aria-label={c.carousel.regionLabel}
         aria-description={c.carousel.regionDescription}
         data-active-slide={carousel.activeIndex}
+        data-dragging={carousel.isSwiping}
         data-payment-service={current?.serviceCode}
+        data-active-palette={current?.serviceCode && hasSlidePalette(current) ? 'image' : undefined}
         data-banner-id={current?.id}
         data-banner-count={slides.length}
-        data-paused={paused}
-        data-dragging={carousel.isSwiping}
+        data-paused={paused || carousel.userPaused}
+        data-user-paused={carousel.userPaused ? 'true' : 'false'}
         style={slider2ThemeStyle(current)}
         onKeyDown={carousel.onKeyDown}
         onPointerDown={carousel.onSwipeStart}
@@ -72,6 +87,11 @@ export function Slider2({
               data-testid="slider2-artwork"
               data-active={i === carousel.activeIndex}
               data-banner-id={slide.id}
+              data-banner-service={slide.serviceCode ? slide.id : 'intro'}
+              data-banner-kind={slide.serviceCode ? 'service' : 'intro'}
+              data-fixed-left="true"
+              data-has-mobile-image={slide.mobileImage ? 'true' : 'false'}
+              data-banner-palette={hasSlidePalette(slide) ? 'image' : undefined}
               data-payment-service={slide.serviceCode}
               style={slider2ThemeStyle(slide)}
             >
@@ -105,11 +125,11 @@ export function Slider2({
 
       <BannerControls
         slides={slides}
-        activeIndex={carousel.activeIndex}
         c={c}
+        userPaused={carousel.userPaused}
         onPrev={carousel.goPrevious}
         onNext={carousel.goNext}
-        onSelect={carousel.goTo}
+        onTogglePause={carousel.toggleUserPaused}
       />
 
       {slides.length > 0 && (

@@ -21,6 +21,8 @@ export const en: HomeCopy = {
     controlsLabel: 'Banner navigation',
     prev: 'Previous slide',
     next: 'Next slide',
+    pauseLabel: 'Pause banner rotation',
+    resumeLabel: 'Resume banner rotation',
     goTo: (n: number) => `Go to slide ${n}`,
     slideAnnouncement: (index: number, total: number, heading: string) =>
       `Banner ${index + 1} of ${total}: ${heading}`,

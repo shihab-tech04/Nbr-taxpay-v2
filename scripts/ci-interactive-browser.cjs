@@ -5084,9 +5084,46 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       assert.ok(helpChatPx.limitPx >= 14, `HelpChatDialog limit note fontSize ${helpChatPx.limitPx}px must be >= 14px`);
       await page.keyboard.press('Escape');
 
-      // Rev23/Rev25 Package C (US-034-T02): Active slide switching with decoded imagery, stationary left copy, both real CTA clicks, and prefers-reduced-motion CSS verification
-      const heroSection = page.locator('[data-testid="home2-desktop-hero"]').first();
+      // Rev50 (US-034-T02 / V1 Slider2): Hidden-by-default edge prev/next/pause controls (zero dots), hover/focus reveal, non-overlapping hit targets, decoded imagery, stationary left copy, both CTAs, and reduced motion
+      const sliderWrap = page.getByTestId('slider2').first();
+      const heroSection = sliderWrap.getByTestId('home2-desktop-hero');
       await heroSection.waitFor({ state: 'visible' });
+      assert.equal(await sliderWrap.locator('.home2-slider2__dot, .home2-slider2__dots').count(), 0, 'Obsolete pagination dots must be removed from Slider2');
+      const prevArrow = sliderWrap.locator('.home2-slider2__arrow--prev');
+      const nextArrow = sliderWrap.locator('.home2-slider2__arrow--next');
+      const pauseToggle = sliderWrap.getByTestId('home2-slider-pause');
+      assert.equal(await prevArrow.isVisible(), false, 'Slider2 prev arrow must be hidden by default');
+      assert.equal(await nextArrow.isVisible(), false, 'Slider2 next arrow must be hidden by default');
+      assert.equal(await pauseToggle.isVisible(), false, 'Slider2 pause toggle must be hidden by default');
+
+      await sliderWrap.hover();
+      await nextArrow.waitFor({ state: 'visible', timeout: 3000 });
+      await prevArrow.waitFor({ state: 'visible', timeout: 3000 });
+      await pauseToggle.waitFor({ state: 'visible', timeout: 3000 });
+
+      const edgeOverlapAudit = await sliderWrap.evaluate((root) => {
+        const prev = root.querySelector('.home2-slider2__arrow--prev').getBoundingClientRect();
+        const surface = root.querySelector('.home2-slider2__arrow--prev .home2-slider2__control-surface').getBoundingClientRect();
+        const h1 = root.querySelector('h1').getBoundingClientRect();
+        const p = root.querySelector('.home2-slider2__copy p').getBoundingClientRect();
+        const pay = root.querySelector('[data-testid="home2-pay"]').getBoundingClientRect();
+        return {
+          prevHitW: Math.round(prev.width),
+          prevHitH: Math.round(prev.height),
+          surfaceW: Math.round(surface.width),
+          surfaceH: Math.round(surface.height),
+          prevRight: prev.right,
+          headingLeft: h1.left,
+          descLeft: p.left,
+          payLeft: pay.left,
+        };
+      });
+      assert.ok(edgeOverlapAudit.prevHitW >= 44 && edgeOverlapAudit.prevHitH >= 44, `Edge prev hit target expected >=44x44, got ${JSON.stringify(edgeOverlapAudit)}`);
+      assert.ok(edgeOverlapAudit.surfaceW >= 28 && edgeOverlapAudit.surfaceW <= 32, `Edge control surface width expected 28-32px, got ${edgeOverlapAudit.surfaceW}`);
+      assert.ok(edgeOverlapAudit.prevRight <= edgeOverlapAudit.headingLeft + 1, 'Prev arrow must not overlap hero heading');
+      assert.ok(edgeOverlapAudit.prevRight <= edgeOverlapAudit.descLeft + 1, 'Prev arrow must not overlap hero description');
+      assert.ok(edgeOverlapAudit.prevRight <= edgeOverlapAudit.payLeft + 1, 'Prev arrow must not overlap hero Pay CTA');
+
       const beforeSlide = await heroSection.getAttribute('data-active-slide');
       const leftCopyBefore = await heroSection.evaluate((el) => {
         const h1 = el.querySelector('.home2-slider2__copy h1');
@@ -5094,7 +5131,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         const r = h1 ? h1.getBoundingClientRect() : null;
         return { text: h1?.textContent?.trim() || '', x: r ? Math.round(r.left - hr.left) : -1, y: r ? Math.round(r.top - hr.top) : -1 };
       });
-      await page.locator('.home2-slider2__controls button').last().click();
+      await nextArrow.click();
       await page.waitForFunction(
         (prev) => {
           const el = document.querySelector('[data-testid="home2-desktop-hero"]');
@@ -5114,7 +5151,7 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
       assert.notEqual(afterNextSlide, beforeSlide, 'US-034-T02: Clicking Next slide control must change data-active-slide');
       assert.equal(leftCopyAfter.text, leftCopyBefore.text, 'US-034-T02: Fixed left hero copy must remain stationary across slide switches');
       assert.ok(Math.abs(leftCopyAfter.x - leftCopyBefore.x) <= 2 && Math.abs(leftCopyAfter.y - leftCopyBefore.y) <= 2, 'US-034-T02: Fixed left hero copy coordinates must stay stationary');
-      await page.locator('.home2-slider2__controls button').first().click();
+      await prevArrow.click();
       await page.waitForFunction(
         (orig) => {
           const el = document.querySelector('[data-testid="home2-desktop-hero"]');
@@ -5123,6 +5160,19 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         beforeSlide,
         { timeout: 3000 }
       );
+
+      assert.equal(await pauseToggle.getAttribute('aria-pressed'), 'false', 'Pause toggle starts unpressed');
+      await pauseToggle.click();
+      assert.equal(await pauseToggle.getAttribute('aria-pressed'), 'true', 'Pause toggle updates aria-pressed to true');
+      assert.equal(await heroSection.getAttribute('data-user-paused'), 'true', 'Hero updates data-user-paused to true');
+      await pauseToggle.click();
+      assert.equal(await pauseToggle.getAttribute('aria-pressed'), 'false', 'Resume toggle resets aria-pressed to false');
+
+      await page.mouse.move(0, 0);
+      await page.locator('body').click({ position: { x: 5, y: 5 } });
+      await prevArrow.waitFor({ state: 'hidden', timeout: 3000 });
+      await heroSection.focus();
+      await prevArrow.waitFor({ state: 'visible', timeout: 3000 });
       // Verify prefers-reduced-motion: reduce disables hero slide transitions
       await page.emulateMedia({ reducedMotion: 'reduce' });
       const reducedMotionStyles = await page.evaluate(() => {
@@ -5157,11 +5207,12 @@ async function runInteractiveChecks(page, baseUrl = 'http://127.0.0.1:4174', opt
         scenarioId: 'A10-Home2-copy-A06',
         verifiedClauses: [
           'decoded_cover_banners_and_zero_range_controls_1280_320_en_bn',
+          'hidden_edge_controls_hover_focus_nonoverlap_and_pause_resume',
           'active_slide_switch_with_stationary_left_copy',
           'both_hero_ctas_ge44px_and_real_navigation',
           'prefers_reduced_motion_disables_slide_transitions',
         ],
-        detail: 'Verified Home2 object-fit: cover + decoded active banner imagery (complete && naturalWidth > 0 + visible rect), zero range controls, >=44px CTAs at 1280px & 320px EN/BN, active slide switching with stationary left copy, both real CTA clicks, and prefers-reduced-motion transition suppression',
+        detail: 'Verified Home2 object-fit: cover + decoded active banner imagery, zero pagination dots, hover/focus edge prev/next/pause controls with >=44px hit box and zero copy overlap, active slide switching with stationary left copy, both real CTA clicks, and prefers-reduced-motion transition suppression',
       };
 
       // Rev25 Package 2 (US-029-T01): Real image bytes + controlled broken published URL -> fallback decode -> live BroadcastChannel recovery to valid v18 JPEG & v19 SVG without remount/reload, 0 banner refetches, deduplication, and desktop/mobile EN/BN decode verification

@@ -74,6 +74,8 @@ export interface HomeCopy {
     controlsLabel: string;
     prev: string;
     next: string;
+    pauseLabel: string;
+    resumeLabel: string;
     goTo: (n: number) => string;
     slideAnnouncement: (index: number, total: number, heading: string) => string;
     unavailableTitle: string;

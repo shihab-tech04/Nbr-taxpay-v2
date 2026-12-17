@@ -315,6 +315,12 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
       const inspectHome2Tier = async () =>
         page.evaluate(async () => {
           await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          await Promise.all(
+            Array.from(document.querySelectorAll('.home2-rise'))
+              .flatMap((el) => el.getAnimations())
+              .map((anim) => anim.finished.catch(() => {}))
+          );
+          await new Promise((r) => requestAnimationFrame(r));
           const root = document.querySelector('[data-testid="home2-root"]');
           const shell = document.querySelector('[data-testid="home2-tablet-shell"]') || document.querySelector('[data-testid="home2-mobile-shell"]');
           const grid = document.querySelector('[data-testid="home2-service-grid"]');
@@ -365,6 +371,24 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
             footerNavAtBottom.top < helpFloatAtBottom.bottom
           );
           const footerNavHelpOverlap = horizontalEncroach || scrolledOverlap;
+          const heroCopy = document.querySelector('.home2-slider2__copy');
+          const heroH1 = document.querySelector('.home2-slider2__copy h1');
+          const heroBody = document.querySelector('.home2-slider2__copy p');
+          const heroPay = document.querySelector('[data-testid="home2-pay"]');
+          const heroOther = document.querySelector('[data-testid="home2-other"]');
+          const activeLayer = document.querySelector('.home2-slider2__layer[data-active="true"]');
+          const activePic = activeLayer?.querySelector('picture');
+          const activeImg = activeLayer?.querySelector('img');
+          const searchCard = document.querySelector('[data-testid="home2-reference"]')?.closest('.home2-rise');
+          const helpCardEl = document.querySelector('[data-testid="home2-help-card"]')?.closest('.home2-rise');
+          const heroRect = hero?.getBoundingClientRect();
+          const rightBottom = Math.max(
+            searchCard?.getBoundingClientRect().bottom || 0,
+            helpCardEl?.getBoundingClientRect().bottom || 0
+          );
+          const heroCopyRect = heroCopy?.getBoundingClientRect();
+          const heroPayRect = heroPay?.getBoundingClientRect();
+          const heroOtherRect = heroOther?.getBoundingClientRect();
           return {
             tier: root?.getAttribute('data-layout-tier') || '',
             overflow: document.documentElement.scrollWidth - window.innerWidth,
@@ -374,7 +398,16 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
             searchGuideCols: sg ? getComputedStyle(sg).gridTemplateColumns.split(' ').filter(Boolean).length : 0,
             helpCards: document.querySelectorAll('[data-testid="home2-help-card"]').length,
             searchInputs: document.querySelectorAll('[data-testid="home2-reference"]').length,
-            heroH: hero ? Math.round(hero.getBoundingClientRect().height) : 0,
+            heroW: heroRect ? Math.round(heroRect.width) : 0,
+            heroH: heroRect ? Math.round(heroRect.height) : 0,
+            heroDotCount: document.querySelectorAll('.home2-slider2__dot, .home2-slider2__dots').length,
+            heroHeadingSize: heroH1 ? parseFloat(getComputedStyle(heroH1).fontSize) : 0,
+            heroBodySize: heroBody ? parseFloat(getComputedStyle(heroBody).fontSize) : 0,
+            heroCopyWidthRatio: heroRect && heroCopyRect && heroRect.width > 0 ? heroCopyRect.width / heroRect.width : 0,
+            heroRightColDiff: heroRect ? Math.abs(heroRect.bottom - rightBottom) : 0,
+            heroSameRowButtons: Boolean(heroPayRect && heroOtherRect && Math.abs(heroPayRect.top - heroOtherRect.top) <= 6),
+            heroPictureMask: activePic ? (getComputedStyle(activePic).maskImage || getComputedStyle(activePic).webkitMaskImage || 'none') : 'none',
+            heroFallbackObjPos: activeImg ? getComputedStyle(activeImg).objectPosition : '',
             firstRowBottom: allTaxCard ? Math.round(allTaxCard.getBoundingClientRect().bottom) : null,
             quickLinks,
             footerNavItems,
@@ -394,12 +427,24 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
         assert.equal(m.footerNavHelpOverlap, false, `${label}: footer nav must keep clear separation from floating Help button`);
       };
 
-      for (const width of [375, 430, 431, 768, 900, 959, 960, 1280, 1440, 1920]) {
+      for (const width of [320, 375, 390, 430, 431, 768, 900, 959, 960, 1024, 1280, 1440, 1920]) {
         await page.setViewportSize({ width, height: width === 1920 ? 1080 : viewportHeightFor(width) });
         const m = await inspectHome2Tier();
-        assert.equal(m.overflow, 0, `Home2 Rev34/35 overflow at ${width}px`);
+        assert.equal(m.overflow, 0, `Home2 Rev34/35/50 overflow at ${width}px`);
         assert.equal(m.helpCards, 1, `Home2 must render exactly 1 HelpCard at ${width}px`);
         assert.equal(m.searchInputs, 1, `Home2 must render exactly 1 search input at ${width}px`);
+        assert.equal(m.heroDotCount, 0, `Slider2 must not render pagination dots at ${width}px`);
+        assert.equal(m.heroBodySize, 14, `Slider2 body font-size expected 14px at ${width}px, got ${m.heroBodySize}`);
+        assert.equal(m.heroSameRowButtons, true, `Slider2 primary & secondary buttons must sit side-by-side at ${width}px`);
+        if (width <= 639) {
+          assert.ok(m.heroHeadingSize >= 22 && m.heroHeadingSize <= 24, `Mobile heading expected 22-24px at ${width}px, got ${m.heroHeadingSize}`);
+          assert.ok(m.heroH >= 268 && m.heroH <= 330, `Mobile hero height expected 268-330px at ${width}px, got ${m.heroH}`);
+          assert.equal(m.heroPictureMask, 'none', `Mobile hero artwork picture must not use CSS mask-image at ${width}px`);
+          assert.equal(m.heroFallbackObjPos, '84% 100%', `Mobile hero fallback artwork expected object-position 84% 100% at ${width}px, got ${m.heroFallbackObjPos}`);
+        } else if (width <= 959) {
+          assert.equal(m.heroHeadingSize, 28, `Tablet heading expected 28px at ${width}px, got ${m.heroHeadingSize}`);
+          assert.ok(Math.abs(m.heroCopyWidthRatio - 0.55) <= 0.1, `Tablet copyWidthRatio expected ~0.55 at ${width}px, got ${m.heroCopyWidthRatio}`);
+        }
         if (width <= 959) {
           assert.equal(m.quickLinks.length, 5, `MobileQuickLinks must render 5 V1 rows at ${width}px`);
           for (const [idx, ql] of m.quickLinks.entries()) {
@@ -423,14 +468,29 @@ async function runViewportMatrixVerification(page, baseUrl = 'http://127.0.0.1:4
         } else {
           assert.equal(m.tier, 'desktop', `Expected desktop tier at ${width}px`);
         }
+        if (width >= 1280) {
+          assert.equal(m.heroHeadingSize, 32, `Desktop EN ${width}px hero heading expected 32px, got ${m.heroHeadingSize}`);
+          assert.ok(Math.abs(m.heroCopyWidthRatio - 0.52) <= 0.08, `Desktop EN ${width}px copyWidthRatio expected ~0.52, got ${m.heroCopyWidthRatio}`);
+          assert.ok(m.heroRightColDiff <= 6, `Desktop EN ${width}px rightColDiff expected <=6px, got ${m.heroRightColDiff}`);
+        }
         if (width === 1280) {
-          assert.ok(m.heroH > 0 && m.heroH <= 350, `1280px EN hero height expected <=350px, got ${m.heroH}`);
+          assert.ok(m.heroH >= 315 && m.heroH <= 350, `1280px EN hero height expected 315-350px, got ${m.heroH}`);
           assert.ok(m.firstRowBottom !== null && m.firstRowBottom <= 860, `1280px EN first bento row bottom expected <=860px, got ${m.firstRowBottom}`);
         }
         if (width >= 1280) {
           assertDesktopFooterSingleRow(m, `EN ${width}px`);
         }
       }
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.evaluate(() => {
+        const frame = document.querySelector('[data-testid="home2-desktop-hero"]');
+        frame.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', pointerId: 9, isPrimary: true, clientX: 180, clientY: 200 }));
+        frame.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch', pointerId: 9, isPrimary: true, clientX: 181, clientY: 200 }));
+      });
+      await page.locator('[data-testid="slider2"][data-controls-visible="true"] .home2-slider2__controls').waitFor({ state: 'visible', timeout: 3000 });
+      await page.locator('body').dispatchEvent('pointerdown', { bubbles: true, pointerType: 'touch', clientX: 5, clientY: 5 });
+      await page.locator('[data-testid="slider2"][data-controls-visible="false"]').waitFor({ state: 'attached', timeout: 3000 });
 
       // Short-height desktop (1280x680) and phone (375x600) checks in EN
       for (const shortVp of [{ width: 1280, height: 680 }, { width: 375, height: 600 }]) {

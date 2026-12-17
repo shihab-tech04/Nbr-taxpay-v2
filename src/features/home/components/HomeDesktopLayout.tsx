@@ -56,7 +56,7 @@ export function HomeDesktopLayout({
             <Slider2 language={language} c={c} onAction={onAction} paused={sliderPaused} />
           </HomeTile>
 
-          <div className="home2-v2-type flex flex-col gap-4">
+          <div className="home2-v2-type flex flex-col gap-3">
             <HomeTile delay={80} className="flex flex-1 flex-col">
               <PaymentRecordSearch c={c} variant="desktop" onSearch={onSearch} />
             </HomeTile>
